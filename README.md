@@ -1,6 +1,90 @@
-# IOC Notes · Detector no oficial
+# IOC Tracker · Detector no oficial
 
-Aplicación web 100% cliente (`index.html`) para consultar calificaciones del Campus IOC (notas directas, medias RA/AC, PAF 1/2), entregas pendientes (To-Do), avisos importantes y guardar copias locales del expediente.
+Aplicación web 100% cliente para consultar calificaciones del Campus IOC (notas directas, medias RA/AC, PAF 1/2), entregas pendientes (To-Do), avisos importantes y guardar copias locales del expediente.
 
-- **Privacidad:** el token de Moodle se guarda únicamente en el `localStorage` del navegador de cada usuario.
-- **Publicación:** lista para subir directamente a GitHub Pages, Netlify o Cloudflare Pages.
+- **Privacidad:** el token de Moodle se guarda únicamente en el `localStorage` del navegador de cada usuario y solo se envía al servidor oficial del Campus IOC.
+- **Publicación:** compilable a estáticos (`dist/`) listos para GitHub Pages (con el workflow incluido en `.github/workflows/deploy.yml`), Netlify o Cloudflare Pages.
+
+## Manual de uso (paso a paso)
+
+### 1. Conseguir tu token del Campus IOC
+1. Entra al **Campus IOC**, haz clic en tu **nombre o foto** (arriba a la derecha) y selecciona **Preferències / Preferencias**:
+
+   ![Paso 1: Abrir Preferencias desde el menú de usuario](docs/images/PASO1.png)
+
+2. Dentro de **Compte d'usuari / Cuenta de usuario**, entra en **Claus de seguretat / Claves de seguridad**:
+
+   ![Paso 2: Entrar en Claves de seguridad](docs/images/PASO2.png)
+
+3. En la fila **Moodle mobile web service**, haz clic en **Reiniciar**:
+
+   ![Paso 3: Pulsar Reiniciar en Moodle mobile web service](docs/images/PASO3.png)
+
+4. Copia el código de **32 caracteres** que aparece arriba pulsando **Copiar al portapapeles**:
+
+   ![Paso 4: Copiar el token al portapapeles](docs/images/PASO4.png)
+
+### 2. Conectar la aplicación y elegir asignaturas
+1. Abre la aplicación y pulsa en el icono de **Ajustes (⚙️)** arriba a la derecha (se abrirá automáticamente si aún no hay token):
+
+   ![Paso 5: Abrir Ajustes en la aplicación](docs/images/PASO5.png)
+
+2. Pega tu token en **Token personal de Moodle (32 caracteres)**:
+
+   ![Paso 6: Pegar el token en la aplicación](docs/images/PASO6.png)
+
+3. Marca **Recordar el token en este navegador** si no quieres volver a pegarlo en futuras visitas.
+4. Pulsa **Carregar assignatures / Cargar asignaturas**.
+5. Selecciona qué **Asignaturas** y **Boletines/Avisos** quieres consultar y pulsa **Aplicar selecció i veure expedient / Aplicar selección y ver expediente**.
+
+### 3. Consultar notas, tareas, avisos y copias
+- **Expedient de Notes / Expediente de Notas:** muestra notas directas (EAC, EAF, tareas), medias RA/AC, notas de PAF 1/2 y `NOTA_FINAL`. Puedes filtrar por texto, mostrar solo actividades con nota, abrir/cerrar todas, guardar una copia local o imprimir en **PDF**.
+- **Expedient del Cicle / Expediente del Ciclo:** añade manualmente tus módulos ya cerrados (nota y horas opcionales) para calcular la **media global del ciclo** y la **media ponderada** combinadas con tu semestre actual.
+- **To-Do del Campus:** lista próximas entregas ordenadas por fecha con indicador de urgencia y botón para **Exportar To-Do JSON (MiCampus)**.
+- **Avisos / Butlletí:** agrupa mensajes de los foros de avisos y boletines destacados.
+- **Còpies desades / Copias guardadas:** historial local (hasta 20 copias en el navegador) y exportación a **JSON**.
+- **Opciones extra (⚙️):** puedes activar **Auto-comprovar cada 15 minuts / Auto-comprobar cada 15 minutos**, **Activar avisos del navegador** (notificaciones de escritorio cuando haya notas nuevas), cambiar idioma (**CA / ES**) o tema (**🌙 / ☀️**).
+
+> **⚠️ Persistencia de datos:** Al no usar servidor ni base de datos externa, tus módulos cerrados del ciclo, copias del expediente, token y preferencias se guardan únicamente en el `localStorage` de tu navegador y dominio actuales. Si borras los datos del navegador, usas modo incógnito o cambias de dispositivo/URL, esos datos no estarán disponibles; usa **Exportar ciclo JSON** (e **Importar JSON**) para guardar copias de seguridad.
+
+## Arquitectura
+
+```text
+src/
+├── config/      # URLs, claves de almacenamiento y límites
+├── types/       # Tipos TypeScript para Moodle API y dominio
+├── i18n/        # Traducciones tipadas (ca / es)
+├── services/    # Cliente Moodle REST, Storage, Exportación y Notificaciones
+├── domain/      # Lógica pura: parsing de notas, agrupación RA/EAC, expediente y campus
+├── state/       # Store reactivo centralizado
+├── ui/          # Renderizadores modulares por pestaña y selector
+├── styles/      # Tokens, estilos base, componentes y print/PDF
+└── main.ts      # Punto de entrada y wiring de eventos
+tests/           # Tests unitarios con Vitest + jsdom
+```
+
+## Desarrollo
+
+```bash
+npm install
+npm run dev        # Servidor de desarrollo Vite
+npm run test       # Ejecutar suite de tests (Vitest)
+npm run typecheck  # Comprobación estricta de TypeScript
+npm run build      # Typecheck + build de producción en dist/
+npm run build:ext  # Typecheck + build de extensión de Chrome en dist-extension/
+```
+
+## Instalar como extensión de Chrome
+
+1. Ejecuta `npm run build:ext` para generar la carpeta `dist-extension/` (Manifest V3, sin scripts remotos y con permisos para `https://ioc.xtec.cat/*`).
+2. Abre `chrome://extensions` en Google Chrome y activa **Modo de desarrollador**.
+3. Pulsa **Cargar descomprimida** y selecciona la carpeta `dist-extension/`.
+4. Haz clic en el icono de **IOC Tracker** en la barra de Chrome para abrirlo en el panel lateral (*Side Panel*).
+
+## Publicar en GitHub Pages
+
+Este repositorio incluye [.github/workflows/deploy.yml](.github/workflows/deploy.yml) para compilar y publicar automáticamente `dist/` en GitHub Pages al hacer push a `main`:
+
+1. Sube el código a GitHub (`git add . && git commit -m "..." && git push`).
+2. En tu repositorio de GitHub ve a **Settings → Pages**.
+3. En **Build and deployment → Source**, selecciona **GitHub Actions**.

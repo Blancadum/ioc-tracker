@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { cleanMoodleGrade, cleanMoodleText, escapeHtml } from "../src/domain/htmlUtils";
+
+describe("htmlUtils", () => {
+  it("escapes HTML special characters", () => {
+    expect(escapeHtml(`<script>"a"&'b'</script>`)).toBe(
+      "&lt;script&gt;&quot;a&quot;&amp;'b'&lt;/script&gt;"
+    );
+  });
+
+  it("cleans Moodle grade HTML with pass/fail icons", () => {
+    expect(cleanMoodleGrade('<i class="fa fa-check"></i> 8,50')).toBe("✓ 8,50");
+    expect(cleanMoodleGrade('<i class="fa fa-times"></i> 3,00')).toBe("✕ 3,00");
+    expect(cleanMoodleGrade("-")).toBe("-");
+    expect(cleanMoodleGrade("")).toBe("-");
+  });
+
+  it("cleans Moodle text and optionally preserves line breaks", () => {
+    expect(cleanMoodleText("<p>Hola<br>mon</p><p>Adeu</p>", true)).toBe("Hola\nmon\nAdeu");
+    expect(cleanMoodleText("<b>EAC1</b>")).toBe("EAC1");
+  });
+});

@@ -1,0 +1,25 @@
+@media print {
+  header .header-actions,
+  .modal-backdrop,
+  .tabs,
+  .toolbar,
+  .status-bar,
+  footer {
+    display: none !important;
+  }
+
+  body {
+    background: #fff;
+    color: #000;
+  }
+
+  .card {
+    box-shadow: none;
+    border: none;
+    padding: 0;
+  }
+
+  details.course-accordion {
+    break-inside: avoid;
+  }
+}
