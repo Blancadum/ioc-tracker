@@ -61,6 +61,9 @@ const dom = {
   notifyPermBtn: getEl<HTMLButtonElement>("notifyPermBtn"),
   tgBotInput: getEl<HTMLInputElement>("tgBotInput"),
   tgChatInput: getEl<HTMLInputElement>("tgChatInput"),
+  tgOptGrades: getEl<HTMLInputElement>("tgOptGrades"),
+  tgOptNews: getEl<HTMLInputElement>("tgOptNews"),
+  tgOptTodo: getEl<HTMLInputElement>("tgOptTodo"),
   tgTestBtn: getEl<HTMLButtonElement>("tgTestBtn"),
   langBtn: getEl<HTMLButtonElement>("langBtn"),
   themeBtn: getEl<HTMLButtonElement>("themeBtn"),
@@ -342,24 +345,87 @@ async function handleCheckGrades(fromPopupApply = false): Promise<void> {
       minute: "2-digit",
     });
 
+    const tgBot = dom.tgBotInput.value.trim();
+    const tgChat = dom.tgChatInput.value.trim();
+    const tgReady = Boolean(tgBot && tgChat);
+
     if (result.newCount > 0) {
       showStatus(translate(lang, "foundNew")(result.newCount, nowStr), "success");
-      const alertSummary = result.newAlerts.slice(0, 5).join("\n");
-      sendBrowserNotification(
-        translate(lang, "notifTitle"),
-        result.newAlerts.slice(0, 3).join("\n")
-      );
-      const tgBot = dom.tgBotInput.value.trim();
-      const tgChat = dom.tgChatInput.value.trim();
-      if (tgBot && tgChat) {
-        void sendTelegramMessage(
-          tgBot,
-          tgChat,
-          `🔔 ${translate(lang, "notifTitle")}:\n${alertSummary}`
-        ).catch(() => {});
+      if (dom.tgOptGrades.checked) {
+        const alertSummary = result.newAlerts.slice(0, 5).join("\n");
+        sendBrowserNotification(
+          translate(lang, "notifTitle"),
+          result.newAlerts.slice(0, 3).join("\n")
+        );
+        if (tgReady) {
+          void sendTelegramMessage(
+            tgBot,
+            tgChat,
+            `🔔 ${translate(lang, "notifTitle")}:\n${alertSummary}`
+          ).catch(() => {});
+        }
       }
     } else {
       showStatus(translate(lang, "noNew")(nowStr), "info");
+    }
+
+    // Avisos / Boletines nuevos
+    const currentNewsKeys: string[] = [];
+    const newNewsAlerts: string[] = [];
+    const prevNewsKeys = storageService.getJson<string[]>(STORAGE_KEYS.NEWS_CACHE, []);
+    const hasPrevNews = prevNewsKeys.length > 0;
+    const prevNewsSet = new Set(prevNewsKeys);
+    for (const grp of result.news) {
+      for (const item of grp.items) {
+        const key = `${grp.course}::${item.subject}::${item.timeMs}`;
+        currentNewsKeys.push(key);
+        if (hasPrevNews && !prevNewsSet.has(key)) {
+          newNewsAlerts.push(`${grp.course}: ${item.subject}`);
+        }
+      }
+    }
+    storageService.setJson(STORAGE_KEYS.NEWS_CACHE, currentNewsKeys.slice(0, 100));
+    if (newNewsAlerts.length > 0 && dom.tgOptNews.checked) {
+      const newsText = newNewsAlerts.slice(0, 4).join("\n");
+      sendBrowserNotification(translate(lang, "tgNewsTitle"), newsText);
+      if (tgReady) {
+        void sendTelegramMessage(
+          tgBot,
+          tgChat,
+          `📢 ${translate(lang, "tgNewsTitle")}:\n${newsText}`
+        ).catch(() => {});
+      }
+    }
+
+    // Entregas urgentes (< 48h)
+    const nowMs = Date.now();
+    const maxUrgentMs = 48 * 60 * 60 * 1000;
+    const prevNotifiedTodos = new Set(
+      storageService.getJson<string[]>(STORAGE_KEYS.TODO_NOTIFIED_CACHE, [])
+    );
+    const urgentAlerts: string[] = [];
+    for (const ev of result.todos) {
+      const diff = ev.dueMs - nowMs;
+      if (diff >= 0 && diff <= maxUrgentMs) {
+        const key = `${ev.id}::${ev.dueDate}`;
+        if (!prevNotifiedTodos.has(key)) {
+          prevNotifiedTodos.add(key);
+          const hours = Math.max(1, Math.round(diff / (60 * 60 * 1000)));
+          urgentAlerts.push(`${ev.course} - ${ev.title} (${hours}h)`);
+        }
+      }
+    }
+    storageService.setJson(STORAGE_KEYS.TODO_NOTIFIED_CACHE, [...prevNotifiedTodos].slice(-100));
+    if (urgentAlerts.length > 0 && dom.tgOptTodo.checked) {
+      const todoText = urgentAlerts.slice(0, 4).join("\n");
+      sendBrowserNotification(translate(lang, "tgTodoTitle"), todoText);
+      if (tgReady) {
+        void sendTelegramMessage(
+          tgBot,
+          tgChat,
+          `⏰ ${translate(lang, "tgTodoTitle")}:\n${todoText}`
+        ).catch(() => {});
+      }
     }
   } catch (err) {
     store.setState({ settingsOpen: true });
@@ -576,6 +642,9 @@ function setupEventListeners(): void {
     storageService.remove(STORAGE_KEYS.SEL_FORUMS);
     storageService.remove(STORAGE_KEYS.TELEGRAM_BOT);
     storageService.remove(STORAGE_KEYS.TELEGRAM_CHAT);
+    storageService.remove(STORAGE_KEYS.TG_PREFS);
+    storageService.remove(STORAGE_KEYS.NEWS_CACHE);
+    storageService.remove(STORAGE_KEYS.TODO_NOTIFIED_CACHE);
     dom.tokenInput.value = "";
     dom.tgBotInput.value = "";
     dom.tgChatInput.value = "";
@@ -616,6 +685,17 @@ function setupEventListeners(): void {
     if (val) storageService.setString(STORAGE_KEYS.TELEGRAM_CHAT, val);
     else storageService.remove(STORAGE_KEYS.TELEGRAM_CHAT);
   });
+
+  const saveTgPrefs = () => {
+    storageService.setJson(STORAGE_KEYS.TG_PREFS, {
+      grades: dom.tgOptGrades.checked,
+      news: dom.tgOptNews.checked,
+      todo: dom.tgOptTodo.checked,
+    });
+  };
+  dom.tgOptGrades.addEventListener("change", saveTgPrefs);
+  dom.tgOptNews.addEventListener("change", saveTgPrefs);
+  dom.tgOptTodo.addEventListener("change", saveTgPrefs);
 
   dom.tgTestBtn.addEventListener("click", async () => {
     const { lang } = store.getState();
@@ -660,6 +740,14 @@ function bootstrap(): void {
   const savedTgChat = storageService.getString(STORAGE_KEYS.TELEGRAM_CHAT);
   if (savedTgBot) dom.tgBotInput.value = savedTgBot;
   if (savedTgChat) dom.tgChatInput.value = savedTgChat;
+
+  const savedTgPrefs = storageService.getJson<{ grades?: boolean; news?: boolean; todo?: boolean }>(
+    STORAGE_KEYS.TG_PREFS,
+    {}
+  );
+  dom.tgOptGrades.checked = savedTgPrefs.grades ?? true;
+  dom.tgOptNews.checked = savedTgPrefs.news ?? true;
+  dom.tgOptTodo.checked = savedTgPrefs.todo ?? true;
 
   const savedToken = storageService.getString(STORAGE_KEYS.TOKEN);
   if (savedToken) {

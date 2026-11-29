@@ -118,6 +118,11 @@ export interface TranslationSchema {
   tgTestMsg: string;
   tgTestOk: string;
   tgMissing: string;
+  tgOptGrades: string;
+  tgOptNews: string;
+  tgOptTodo: string;
+  tgNewsTitle: string;
+  tgTodoTitle: string;
   tgStep1: string;
   tgStep2: string;
   tgStep3: string;

@@ -64,6 +64,23 @@ Puedes recibir un mensaje en Telegram cada vez que salga una nota nueva:
 4. **Cómo funciona a partir de ahí:**
    - Cada vez que pulses actualizar (↻) o automáticamente cada 15 minutos si activas **Auto-comprobar cada 15 minutos**, si Moodle publica una calificación nueva, tu bot te enviará un aviso al instante con la asignatura, actividad y nota.
 
+## Estructura de la web
+
+La interfaz se organiza en una cabecera rápida (actualizar `↻`, información `i`, ajustes `⚙️`, idioma `CA/ES` y modo oscuro `🌙/☀️`), dos tarjetas superiores con la **media del semestre** y la **media del ciclo**, y **6 pestañas** principales:
+
+1. **Expedient de Notes:** desplegables por asignatura con notas directas (`EAC`, `EAF`, `Tasques`), medias `RA/AC`, `PAF 1/2`, buscador, copia local e impresión en PDF.
+   ![Expedient de Notes](docs/images/TAB_1_NOTAS.png)
+2. **Expedient del Cicle:** combina tus módulos ya cerrados (nota y horas opcionales) con los del semestre actual para calcular la media global y ponderada del ciclo, con copia JSON.
+   ![Expedient del Cicle](docs/images/TAB_2_CICLO.png)
+3. **To-Do del Campus:** calendario de próximas entregas ordenadas por fecha con etiqueta de urgencia (`En X dies`) y exportación JSON para MiCampus.
+   ![To-Do del Campus](docs/images/TAB_3_TODO.png)
+4. **Avisos / Butlletí:** bloque fijado arriba (`★ Avisos importants` con los boletines de tutoría) y foros de avisos agrupados por asignatura.
+   ![Avisos / Butlletí](docs/images/TAB_4_AVISOS.png)
+5. **Còpies desades:** historial local de instantáneas guardadas en el navegador (hasta 20 copias) con exportación a JSON.
+   ![Còpies desades](docs/images/TAB_5_COPIAS.png)
+6. **Manual / Info:** guía integrada estructurada en 3 bloques (sincronización con el Campus IOC, instalación como app en Chrome y bot de Telegram).
+   ![Manual / Info](docs/images/TAB_6_INFO.png)
+
 ## Arquitectura
 
 ```text

@@ -11,6 +11,9 @@ export const STORAGE_KEYS = {
   CYCLE_RECORD: "ioc_notas_cycle_v1",
   TELEGRAM_BOT: "ioc_notas_tg_bot_v1",
   TELEGRAM_CHAT: "ioc_notas_tg_chat_v1",
+  TG_PREFS: "ioc_notas_tg_prefs_v1",
+  NEWS_CACHE: "ioc_notas_news_cache_v1",
+  TODO_NOTIFIED_CACHE: "ioc_notas_todo_notified_v1",
   SEL_COURSES: "ioc_notas_sel_courses_v1",
   SEL_FORUMS: "ioc_notas_sel_forums_v1",
 } as const;
