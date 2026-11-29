@@ -32,6 +32,7 @@ export interface TranslationSchema {
   tabNews: string;
   tabExpedient: string;
   tabInfo: string;
+  tabSettings: string;
   filterPh: string;
   onlyGraded: string;
   expandAll: string;

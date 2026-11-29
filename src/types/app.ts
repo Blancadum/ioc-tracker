@@ -1,6 +1,6 @@
 export type Language = "ca" | "es";
 export type Theme = "light" | "dark";
-export type TabId = "grades" | "cycle" | "todo" | "news" | "expedient" | "info";
+export type TabId = "grades" | "cycle" | "todo" | "news" | "expedient" | "info" | "settings";
 export type StatusType = "info" | "success" | "error" | "";
 
 export interface DiscoveredForum {

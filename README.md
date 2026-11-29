@@ -52,10 +52,15 @@ Puedes recibir un mensaje en Telegram cada vez que salga una nota nueva:
 
 1. **Crea tu propio bot con `@BotFather`:**
    - Busca **`@BotFather`** en Telegram (el oficial verificado) y pulsa **Iniciar**.
-   - Envía el comando `/newbot`.
+   - Envía el comando `/newbot`:
+
+     ![Enviar /newbot a BotFather](docs/images/telegram-newbot.jpeg)
+
    - Elige un nombre visible (ej. `IOC Tracker Avisos`) y un usuario acabado en `bot` (ej. `mi_ioc_tracker_bot`).
    - Copia el **Bot Token** que te devuelve (ej. `123456789:AAH...`).
-   - **Importante:** abre el enlace de tu nuevo bot (`t.me/tu_bot`) y pulsa **Iniciar** para que pueda enviarte mensajes.
+   - **Importante:** abre el enlace de tu nuevo bot (`t.me/tu_bot`) y pulsa **Iniciar** para que pueda enviarte mensajes:
+
+     ![Abrir enlace t.me del bot y copiar el token](docs/images/telegram-tme.jpeg)
 2. **Consigue tu Chat ID:**
    - Busca **`@userinfobot`** en Telegram, pulsa **Iniciar** y copia el número que aparece en **`Id`**.
 3. **Conéctalo en IOC Tracker:**
@@ -137,3 +142,16 @@ Este repositorio incluye [.github/workflows/deploy.yml](.github/workflows/deploy
 1. Sube el código a GitHub (`git add . && git commit -m "..." && git push`).
 2. En tu repositorio de GitHub ve a **Settings → Pages**.
 3. En **Build and deployment → Source**, selecciona **GitHub Actions**.
+
+## Autora
+
+Creado por **Blanca de Uña Martín** · [LinkedIn](https://www.linkedin.com)
+
+## Preguntas frecuentes (FAQ)
+
+- **¿Es una aplicación oficial del IOC?** No. Es una herramienta no oficial para el alumnado; funciona 100% en tu navegador y tu token solo se envía a `ioc.xtec.cat`.
+- **¿Por qué no funciona `mod_grouptool_administrate_groups`?** Esa clave solo sirve para grupos de Grouptool; debes copiar la de **`Moodle mobile web service`**.
+- **¿Por qué no aparecen asignaturas aprobadas de otros años?** Moodle solo devuelve por API las aulas donde sigues matriculado/a. Añádelas una vez en **Expediente del Ciclo** para calcular tu media global.
+- **¿Por qué `NOTA_FINAL` muestra `-` hasta hacer la PAF?** Para no mostrar medias irreales cuando Moodle cuenta entregas o PAF pendientes como `0`.
+- **¿Cómo paso mis datos del ordenador al móvil?** Con **Exportar ciclo JSON** e **Importar JSON** en la pestaña **Expediente del Ciclo**.
+- **¿El bot de Telegram funciona con el navegador cerrado?** No; al ser 100% cliente sin servidor, avisa mientras la pestaña, la app PWA o la extensión esté abierta.

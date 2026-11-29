@@ -11,10 +11,9 @@ export function renderNews(container: HTMLElement, groups: NewsGroup[], lang: La
 
   const locale = lang === "ca" ? "ca-ES" : "es-ES";
 
-  groups.forEach((group, idx) => {
+  groups.forEach((group) => {
     const det = document.createElement("details");
     det.className = "course-accordion";
-    if (idx === 0) det.open = true;
 
     const summary = document.createElement("summary");
     summary.innerHTML = `

@@ -10,6 +10,8 @@ import tab3Img from "../../docs/images/TAB_3_TODO.png";
 import tab4Img from "../../docs/images/TAB_4_AVISOS.png";
 import tab5Img from "../../docs/images/TAB_5_COPIAS.png";
 import tab6Img from "../../docs/images/TAB_6_INFO.png";
+import tgNewbotImg from "../../docs/images/telegram-newbot.jpeg";
+import tgTmeImg from "../../docs/images/telegram-tme.jpeg";
 import type { Language } from "../types/app";
 
 export function renderInfoModalBody(container: HTMLElement, lang: Language): void {
@@ -35,7 +37,7 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
         <strong>Privacitat:</strong> el teu token de Moodle es desa únicament al <code>localStorage</code> del teu navegador i només s'envia al servidor oficial del Campus IOC.
       </p>
 
-      <details class="guide-box" open>
+      <details class="guide-box">
         <summary>1) Sincronització amb el Campus IOC (pas a pas)</summary>
         <h4 style="margin: 0.8rem 0 0.4rem;">A. Aconseguir el teu token del Campus IOC</h4>
         <ol>
@@ -102,11 +104,39 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
         <summary>3) Sincronització amb el bot de Telegram (avisos al mòbil)</summary>
         <p style="margin-top: 0.65rem;">Rep un missatge automàtic al teu Telegram cada vegada que surti una nota nova:</p>
         <ol>
-          <li><strong>Crea el teu bot:</strong> obre <strong>@BotFather</strong> a Telegram, envia <code>/newbot</code>, tria nom i usuari acabat en <code>bot</code>, i copia el <strong>Bot Token</strong>. Després entra al teu nou bot i prem <strong>Iniciar</strong>.</li>
+          <li><strong>Crea el teu bot:</strong> obre <strong>@BotFather</strong> a Telegram, envia <code>/newbot</code>, tria nom i usuari acabat en <code>bot</code>:<br />
+            <img class="info-step-img info-tg-img" src="${tgNewbotImg}" alt="Enviar /newbot a BotFather" />
+          </li>
+          <li><strong>Inicia el teu bot i copia el token:</strong> entra a l'enllaç <code>t.me/...</code> que et dona <strong>@BotFather</strong>, prem <strong>Iniciar</strong> i copia el <strong>Bot Token</strong>:<br />
+            <img class="info-step-img info-tg-img" src="${tgTmeImg}" alt="Obrir enllaç t.me i copiar token" />
+          </li>
           <li><strong>Aconsegueix el teu Chat ID:</strong> obre <strong>@userinfobot</strong> a Telegram, prem <strong>Iniciar</strong> i copia el número d'<code>Id</code>.</li>
           <li><strong>Connecta'l:</strong> a <strong>Configuració (⚙️) &rarr; Avisos per Telegram</strong>, enganxa tots dos camps i prem <strong>Provar avís Telegram</strong>.</li>
           <li><strong>Com funciona:</strong> cada vegada que actualitzis les notes (o cada 15 minuts si actives <em>Auto-comprovar</em>), si surt una nota nova el bot t'enviarà un missatge a Telegram amb l'assignatura i la qualificació.</li>
         </ol>
+      </details>
+
+      <details class="guide-box">
+        <summary>4) Preguntes freqüents (FAQ)</summary>
+        <div style="margin-top: 0.65rem;">
+          <p><strong>És una aplicació oficial del IOC?</strong><br />
+          No, és una eina no oficial feta per a l'alumnat. Funciona 100% al teu navegador i el teu token només s'envia directament al servidor oficial del Campus IOC.</p>
+
+          <p><strong>Per què no em funciona una altra clau de seguretat (com <code>mod_grouptool_administrate_groups</code>)?</strong><br />
+          Aquesta clau només dona permís per a grups de Grouptool. Has de copiar la clau de la fila <strong>Moodle mobile web service</strong>.</p>
+
+          <p><strong>Per què no surten assignatures ja aprovades d'altres cursos?</strong><br />
+          L'API de Moodle només retorna les aules on continues matriculat/da. Pots afegir els mòduls ja tancats a <strong>Expedient del Cicle</strong> per calcular la mitjana global de tot el cicle.</p>
+
+          <p><strong>Per què <code>NOTA_FINAL</code> surt com <code>-</code> fins a tenir la PAF?</strong><br />
+          Per evitar que aparegui una nota artificialment baixa (com un <code>1,00</code>) quan Moodle compta les EACs o la PAF pendents com a <code>0</code>.</p>
+
+          <p><strong>On es desen les meves dades i com les puc moure de dispositiu?</strong><br />
+          Al <code>localStorage</code> d'aquest navegador i domini. Fes servir <strong>Exportar cicle JSON</strong> i <strong>Importar JSON</strong> per guardar còpies o passar-les al mòbil/PC.</p>
+
+          <p style="margin-bottom: 0;"><strong>El bot de Telegram funciona amb la web tancada?</strong><br />
+          No: en ser 100% client (sense servidor), envia avisos mentre tinguis la pestanya, l'app PWA o l'extensió oberta.</p>
+        </div>
       </details>
 
       <div class="info-warn-box">
@@ -122,7 +152,7 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
       <strong>Privacidad:</strong> tu token de Moodle se guarda únicamente en el <code>localStorage</code> de tu navegador y solo se envía al servidor oficial del Campus IOC.
     </p>
 
-    <details class="guide-box" open>
+    <details class="guide-box">
       <summary>1) Sincronización con el Campus IOC (paso a paso)</summary>
       <h4 style="margin: 0.8rem 0 0.4rem;">A. Conseguir tu token del Campus IOC</h4>
       <ol>
@@ -189,11 +219,39 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
       <summary>3) Sincronización con el bot de Telegram (avisos en el móvil)</summary>
       <p style="margin-top: 0.65rem;">Recibe un mensaje automático en tu Telegram cada vez que salga una nota nueva:</p>
       <ol>
-        <li><strong>Crea tu bot:</strong> abre <strong>@BotFather</strong> en Telegram, envía <code>/newbot</code>, elige nombre y usuario acabado en <code>bot</code>, y copia el <strong>Bot Token</strong>. Después entra a tu nuevo bot y pulsa <strong>Iniciar</strong>.</li>
+        <li><strong>Crea tu bot:</strong> abre <strong>@BotFather</strong> en Telegram, envía <code>/newbot</code>, elige nombre y usuario acabado en <code>bot</code>:<br />
+          <img class="info-step-img info-tg-img" src="${tgNewbotImg}" alt="Enviar /newbot a BotFather" />
+        </li>
+        <li><strong>Inicia tu bot y copia el token:</strong> entra al enlace <code>t.me/...</code> que te da <strong>@BotFather</strong>, pulsa <strong>Iniciar</strong> y copia el <strong>Bot Token</strong>:<br />
+          <img class="info-step-img info-tg-img" src="${tgTmeImg}" alt="Abrir enlace t.me y copiar token" />
+        </li>
         <li><strong>Consigue tu Chat ID:</strong> abre <strong>@userinfobot</strong> en Telegram, pulsa <strong>Iniciar</strong> y copia el número de <code>Id</code>.</li>
         <li><strong>Conéctalo:</strong> en <strong>Ajustes (⚙️) &rarr; Avisos por Telegram</strong>, pega ambos campos y pulsa <strong>Probar aviso Telegram</strong>.</li>
         <li><strong>Cómo funciona:</strong> cada vez que actualices tus notas (o cada 15 minutos si activas <em>Auto-comprobar</em>), si sale una nota nueva tu bot te enviará un mensaje a Telegram con la asignatura y la calificación.</li>
       </ol>
+    </details>
+
+    <details class="guide-box">
+      <summary>4) Preguntas frecuentes (FAQ)</summary>
+      <div style="margin-top: 0.65rem;">
+        <p><strong>¿Es una aplicación oficial del IOC?</strong><br />
+        No, es una herramienta no oficial creada para el alumnado. Funciona 100% en tu navegador y tu token solo se envía directamente al servidor oficial del Campus IOC.</p>
+
+        <p><strong>¿Por qué no funciona otra clave de seguridad (como <code>mod_grouptool_administrate_groups</code>)?</strong><br />
+        Esa clave solo da permisos para grupos de Grouptool. Debes copiar la clave de la fila <strong>Moodle mobile web service</strong>.</p>
+
+        <p><strong>¿Por qué no salen asignaturas ya aprobadas de otros años?</strong><br />
+        La API de Moodle solo devuelve las aulas en las que sigues matriculado/a. Puedes añadir tus módulos ya cerrados en <strong>Expediente del Ciclo</strong> para calcular la media global de todo el ciclo.</p>
+
+        <p><strong>¿Por qué <code>NOTA_FINAL</code> aparece como <code>-</code> hasta tener la PAF?</strong><br />
+        Para evitar mostrar una nota artificialmente baja (como un <code>1,00</code>) cuando Moodle cuenta las EACs o la PAF pendientes como <code>0</code>.</p>
+
+        <p><strong>¿Dónde se guardan mis datos y cómo los paso a otro dispositivo?</strong><br />
+        En el <code>localStorage</code> de ese navegador y dominio. Usa <strong>Exportar ciclo JSON</strong> e <strong>Importar JSON</strong> para guardar copias o moverlas entre móvil y ordenador.</p>
+
+        <p style="margin-bottom: 0;"><strong>¿El bot de Telegram funciona con la web cerrada?</strong><br />
+        No: al ser 100% cliente (sin servidor), envía los avisos mientras tengas la pestaña, la app PWA o la extensión abierta.</p>
+      </div>
     </details>
 
     <div class="info-warn-box">

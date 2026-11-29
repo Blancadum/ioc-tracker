@@ -129,7 +129,7 @@ export function renderCourses(
   const newTag = translate(lang, "newTag");
   container.innerHTML = "";
 
-  courses.forEach((course, idx) => {
+  courses.forEach((course) => {
     const filterFn = (it: GradeEntry) => {
       const hasGrade = it.grade !== "-" && it.grade !== "";
       if (onlyGraded && !hasGrade) return false;
@@ -161,7 +161,7 @@ export function renderCourses(
 
     const det = document.createElement("details");
     det.className = "course-accordion";
-    if (hasNewInCourse || q || idx === 0) det.open = true;
+    if (q) det.open = true;
 
     const summary = document.createElement("summary");
     summary.innerHTML = `

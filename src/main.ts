@@ -43,16 +43,11 @@ function getEl<T extends HTMLElement>(id: string): T {
 }
 
 const dom = {
-  settingsModal: getEl<HTMLDivElement>("settingsModal"),
   settingsToggleBtn: getEl<HTMLButtonElement>("settingsToggleBtn"),
-  closeSettingsBtn: getEl<HTMLButtonElement>("closeSettingsBtn"),
-  infoModal: getEl<HTMLDivElement>("infoModal"),
   infoToggleBtn: getEl<HTMLButtonElement>("infoToggleBtn"),
-  closeInfoBtn: getEl<HTMLButtonElement>("closeInfoBtn"),
-  infoModalBody: getEl<HTMLDivElement>("infoModalBody"),
+  refreshTopBtn: getEl<HTMLButtonElement>("refreshTopBtn"),
   infoTabBody: getEl<HTMLDivElement>("infoTabBody"),
   brandLogo: getEl<HTMLImageElement>("brandLogo"),
-  refreshTopBtn: getEl<HTMLButtonElement>("refreshTopBtn"),
   tokenInput: getEl<HTMLInputElement>("tokenInput"),
   rememberCheck: getEl<HTMLInputElement>("rememberCheck"),
   autoRefreshCheck: getEl<HTMLInputElement>("autoRefreshCheck"),
@@ -117,6 +112,10 @@ function applyTheme(theme: "light" | "dark"): void {
   dom.brandLogo.src = theme === "dark" ? logoDarkUrl : logoLightUrl;
 }
 
+function activateTab(tab: TabId): void {
+  store.setState({ activeTab: tab });
+}
+
 function applyLanguage(): void {
   const { lang } = store.getState();
   document.documentElement.lang = lang;
@@ -145,7 +144,6 @@ function applyLanguage(): void {
   dom.cycleGradeInput.placeholder = translate(lang, "cycleGradePh");
   dom.cycleHoursInput.placeholder = translate(lang, "cycleHoursPh");
   dom.cycleTermInput.placeholder = translate(lang, "cycleTermPh");
-  renderInfoModalBody(dom.infoModalBody, lang);
   renderInfoModalBody(dom.infoTabBody, lang);
   renderAllPanels();
 }
@@ -176,6 +174,13 @@ function renderAllPanels(): void {
       onlyGraded: dom.onlyGradedCheck.checked,
       lang: state.lang,
     });
+  } else {
+    const emptyMsg = state.isLoading
+      ? translate(state.lang, "connecting")
+      : state.hasWorkspaceData
+        ? translate(state.lang, "noResults")
+        : translate(state.lang, "errNoToken");
+    dom.coursesContainer.innerHTML = `<p style="color: var(--muted);">${emptyMsg}</p>`;
   }
   renderCycleRecord(
     dom.cycleContainer,
@@ -202,8 +207,14 @@ function renderAllPanels(): void {
 }
 
 store.subscribe((state) => {
-  dom.settingsModal.classList.toggle("open", state.settingsOpen);
-  dom.settingsToggleBtn.classList.toggle("active", state.settingsOpen);
+  document.querySelectorAll<HTMLButtonElement>(".tab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === state.activeTab);
+  });
+  document.querySelectorAll<HTMLElement>(".tab-panel").forEach((p) => {
+    p.classList.toggle("active", p.id === `panel-${state.activeTab}`);
+  });
+  dom.settingsToggleBtn.classList.toggle("active", state.activeTab === "settings");
+  dom.infoToggleBtn.classList.toggle("active", state.activeTab === "info");
 
   if (state.status) {
     dom.statusBar.textContent = state.status.message;
@@ -211,9 +222,6 @@ store.subscribe((state) => {
   } else {
     dom.statusBar.className = "status-bar";
   }
-
-  dom.statsSection.style.display = state.hasWorkspaceData ? "grid" : "none";
-  dom.workspaceCard.style.display = state.hasWorkspaceData ? "block" : "none";
 
   updateTopStats();
   applyTheme(state.theme);
@@ -223,7 +231,7 @@ async function handleDiscoverCatalog(): Promise<boolean> {
   const { lang } = store.getState();
   const token = dom.tokenInput.value.trim();
   if (!token) {
-    store.setState({ settingsOpen: true });
+    activateTab("settings");
     showStatus(translate(lang, "errNoToken"), "error");
     return false;
   }
@@ -254,7 +262,7 @@ async function handleDiscoverCatalog(): Promise<boolean> {
     });
     return true;
   } catch (err) {
-    store.setState({ settingsOpen: true });
+    activateTab("settings");
     const message = err instanceof Error ? err.message : String(err);
     showStatus(`Error: ${message}`, "error");
     return false;
@@ -268,14 +276,20 @@ async function handleCheckGrades(fromPopupApply = false): Promise<void> {
   const { lang } = store.getState();
   const token = dom.tokenInput.value.trim();
   if (!token) {
-    store.setState({ settingsOpen: true });
+    activateTab("settings");
     showStatus(translate(lang, "errNoToken"), "error");
     return;
   }
 
+  store.setState({ isLoading: true });
+  renderAllPanels();
+
   if (store.getState().discoveredCourses.length === 0) {
     const ok = await handleDiscoverCatalog();
-    if (!ok) return;
+    if (!ok) {
+      store.setState({ isLoading: false });
+      return;
+    }
   }
 
   const { discoveredCourses, discoveredForums, userInfo } = store.getState();
@@ -311,6 +325,8 @@ async function handleCheckGrades(fromPopupApply = false): Promise<void> {
 
   dom.applySelectionBtn.disabled = true;
   dom.refreshTopBtn.disabled = true;
+  store.setState({ isLoading: true });
+  renderAllPanels();
   showStatus(translate(lang, "connecting"), "info");
 
   try {
@@ -334,8 +350,9 @@ async function handleCheckGrades(fromPopupApply = false): Promise<void> {
       news: result.news,
       directGradedCount: result.directGradedCount,
       newCount: result.newCount,
+      isLoading: false,
       hasWorkspaceData: true,
-      settingsOpen: false,
+      activeTab: fromPopupApply ? "grades" : store.getState().activeTab === "settings" ? "grades" : store.getState().activeTab,
     });
 
     renderAllPanels();
@@ -428,10 +445,11 @@ async function handleCheckGrades(fromPopupApply = false): Promise<void> {
       }
     }
   } catch (err) {
-    store.setState({ settingsOpen: true });
+    activateTab("settings");
     const message = err instanceof Error ? err.message : String(err);
     showStatus(`Error: ${message}`, "error");
   } finally {
+    store.setState({ isLoading: false });
     dom.applySelectionBtn.disabled = false;
     dom.refreshTopBtn.disabled = false;
   }
@@ -439,10 +457,9 @@ async function handleCheckGrades(fromPopupApply = false): Promise<void> {
 
 function setupEventListeners(): void {
   dom.settingsToggleBtn.addEventListener("click", async () => {
-    const opening = !store.getState().settingsOpen;
-    store.setState({ settingsOpen: opening });
+    activateTab("settings");
+    dom.workspaceCard.scrollIntoView({ behavior: "smooth", block: "start" });
     if (
-      opening &&
       dom.tokenInput.value.trim() &&
       store.getState().discoveredCourses.length === 0
     ) {
@@ -450,28 +467,9 @@ function setupEventListeners(): void {
     }
   });
 
-  dom.closeSettingsBtn.addEventListener("click", () => store.setState({ settingsOpen: false }));
-  dom.settingsModal.addEventListener("click", (e) => {
-    if (e.target === dom.settingsModal) store.setState({ settingsOpen: false });
-  });
-
-  const setInfoOpen = (open: boolean) => {
-    dom.infoModal.classList.toggle("open", open);
-    dom.infoToggleBtn.classList.toggle("active", open);
-  };
   dom.infoToggleBtn.addEventListener("click", () => {
-    setInfoOpen(!dom.infoModal.classList.contains("open"));
-  });
-  dom.closeInfoBtn.addEventListener("click", () => setInfoOpen(false));
-  dom.infoModal.addEventListener("click", (e) => {
-    if (e.target === dom.infoModal) setInfoOpen(false);
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
-      if (store.getState().settingsOpen) store.setState({ settingsOpen: false });
-      if (dom.infoModal.classList.contains("open")) setInfoOpen(false);
-    }
+    activateTab("info");
+    dom.workspaceCard.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
   dom.refreshTopBtn.addEventListener("click", () => void handleCheckGrades(false));
@@ -490,12 +488,7 @@ function setupEventListeners(): void {
 
   document.querySelectorAll<HTMLButtonElement>(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
-      const tab = btn.dataset.tab as TabId;
-      store.setState({ activeTab: tab });
-      getEl(`panel-${tab}`).classList.add("active");
+      activateTab(btn.dataset.tab as TabId);
     });
   });
 
@@ -657,7 +650,7 @@ function setupEventListeners(): void {
       todos: [],
       news: [],
       hasWorkspaceData: false,
-      settingsOpen: true,
+      activeTab: "settings",
     });
     showStatus(translate(store.getState().lang, "cleared"), "info");
   });
@@ -752,10 +745,10 @@ function bootstrap(): void {
   const savedToken = storageService.getString(STORAGE_KEYS.TOKEN);
   if (savedToken) {
     dom.tokenInput.value = savedToken;
-    store.setState({ settingsOpen: false });
+    activateTab("grades");
     void handleCheckGrades(false);
   } else {
-    store.setState({ settingsOpen: true });
+    activateTab("settings");
   }
 
   if (

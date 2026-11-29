@@ -1,6 +1,7 @@
 @media print {
   header .header-actions,
-  .modal-backdrop,
+  #panel-settings,
+  #panel-info,
   .tabs,
   .toolbar,
   .status-bar,

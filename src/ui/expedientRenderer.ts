@@ -14,10 +14,9 @@ export function renderExpedient(
     return;
   }
 
-  list.forEach((snap, idx) => {
+  list.forEach((snap) => {
     const det = document.createElement("details");
     det.className = "exp-item";
-    if (idx === 0) det.open = true;
 
     const summary = document.createElement("summary");
     summary.innerHTML = `

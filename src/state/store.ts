@@ -16,7 +16,6 @@ export interface AppState {
   lang: Language;
   theme: Theme;
   activeTab: TabId;
-  settingsOpen: boolean;
   discoveredCourses: MoodleCourse[];
   discoveredForums: DiscoveredForum[];
   userInfo: MoodleSiteInfo | null;
@@ -25,6 +24,7 @@ export interface AppState {
   news: NewsGroup[];
   directGradedCount: number;
   newCount: number;
+  isLoading: boolean;
   hasWorkspaceData: boolean;
   status: { message: string; type: StatusType } | null;
 }
@@ -42,11 +42,11 @@ function readInitialTheme(): Theme {
 }
 
 export function createStore() {
+  const hasToken = Boolean(storageService.getString(STORAGE_KEYS.TOKEN));
   let state: AppState = {
     lang: readInitialLang(),
     theme: readInitialTheme(),
-    activeTab: "grades",
-    settingsOpen: !storageService.getString(STORAGE_KEYS.TOKEN),
+    activeTab: hasToken ? "grades" : "settings",
     discoveredCourses: [],
     discoveredForums: [],
     userInfo: null,
@@ -55,6 +55,7 @@ export function createStore() {
     news: [],
     directGradedCount: 0,
     newCount: 0,
+    isLoading: false,
     hasWorkspaceData: false,
     status: null,
   };
