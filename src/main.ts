@@ -2,6 +2,8 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
 import "./styles/print.css";
+import logoDarkUrl from "./assets/logo.png";
+import logoLightUrl from "./assets/logo-light.png";
 
 import { APP_LIMITS, STORAGE_KEYS } from "./config/constants";
 import { discoverCatalog, syncCampusData } from "./domain/campusService";
@@ -48,6 +50,7 @@ const dom = {
   closeInfoBtn: getEl<HTMLButtonElement>("closeInfoBtn"),
   infoModalBody: getEl<HTMLDivElement>("infoModalBody"),
   infoTabBody: getEl<HTMLDivElement>("infoTabBody"),
+  brandLogo: getEl<HTMLImageElement>("brandLogo"),
   refreshTopBtn: getEl<HTMLButtonElement>("refreshTopBtn"),
   tokenInput: getEl<HTMLInputElement>("tokenInput"),
   rememberCheck: getEl<HTMLInputElement>("rememberCheck"),
@@ -104,6 +107,7 @@ function showStatus(message: string, type: StatusType = "info"): void {
 function applyTheme(theme: "light" | "dark"): void {
   document.documentElement.setAttribute("data-theme", theme);
   dom.themeBtn.textContent = theme === "dark" ? "☀️" : "🌙";
+  dom.brandLogo.src = theme === "dark" ? logoDarkUrl : logoLightUrl;
 }
 
 function applyLanguage(): void {
@@ -605,6 +609,13 @@ function bootstrap(): void {
     void handleCheckGrades(false);
   } else {
     store.setState({ settingsOpen: true });
+  }
+
+  if (
+    "serviceWorker" in navigator &&
+    window.location.protocol !== "chrome-extension:"
+  ) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 }
 

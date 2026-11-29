@@ -1,14 +1,12 @@
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
-function stripExternalAnalyticsForExtension(isExtension: boolean): Plugin {
+function stripWebPwaLinksForExtension(isExtension: boolean): Plugin {
   return {
-    name: "strip-external-analytics-for-extension",
+    name: "strip-web-pwa-links-for-extension",
     transformIndexHtml(html) {
       if (!isExtension) return html;
-      return html
-        .replace(/<script[^>]*googletagmanager\.com[^>]*><\/script>\s*/gi, "")
-        .replace(/<script>[\s\S]*?(?:dataLayer|gtm\.js)[\s\S]*?<\/script>\s*/gi, "");
+      return html.replace(/<link[^>]*manifest\.webmanifest[^>]*>\s*/gi, "");
     },
   };
 }
@@ -19,7 +17,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: "./",
     publicDir: isExtension ? "extension" : "public",
-    plugins: [stripExternalAnalyticsForExtension(isExtension)],
+    plugins: [stripWebPwaLinksForExtension(isExtension)],
     build: {
       outDir: isExtension ? "dist-extension" : "dist",
       sourcemap: false,

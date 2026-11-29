@@ -50,6 +50,13 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
         <li><strong>Còpies desades:</strong> historial local (fins a 20 còpies) i exportació a JSON.</li>
       </ul>
 
+      <h3>4. Instal·lar com a app a Chrome o al mòbil</h3>
+      <ol>
+        <li>Obre la web a <strong>Google Chrome</strong> i fes clic a la icona d'<strong>Instal·lar</strong> a la barra d'adreces (o menú <strong>⋮ &rarr; Desa i comparteix &rarr; Instal·la la pàgina com a aplicació…</strong>).</li>
+        <li>A <strong>Safari (Mac)</strong>: <em>Arxiu &rarr; Afegeix al Dock</em>. Al mòbil: <em>Comparteix / Menú &rarr; Afegeix a la pantalla d'inici</em>.</li>
+      </ol>
+      <p>📺 <a href="https://youtu.be/wTPf2dNtry8" target="_blank" rel="noopener noreferrer">Veure vídeo tutorial a YouTube</a></p>
+
       <div class="info-warn-box">
         <strong>⚠️ Persistència de dades:</strong> en no utilitzar servidor ni base de dades externa, els teus mòduls tancats del cicle, còpies, token i preferències es desen únicament al <code>localStorage</code> del teu navegador i domini actuals. Fes servir <strong>Exportar cicle JSON</strong> (i <strong>Importar JSON</strong>) per guardar còpies de seguretat.
       </div>
@@ -98,6 +105,13 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
       <li><strong>Avisos / Boletín:</strong> mensajes de los foros de avisos y boletines destacados.</li>
       <li><strong>Copias guardadas:</strong> historial local (hasta 20 copias) y exportación a JSON.</li>
     </ul>
+
+    <h3>4. Instalar como app en Chrome o en el móvil</h3>
+    <ol>
+      <li>Abre la web en <strong>Google Chrome</strong> y pulsa el icono de <strong>Instalar</strong> en la barra de direcciones (o menú <strong>⋮ &rarr; Enviar, guardar y compartir &rarr; Instalar página como aplicación…</strong>).</li>
+      <li>En <strong>Safari (Mac)</strong>: <em>Archivo &rarr; Añadir al Dock</em>. En el móvil: <em>Compartir / Menú &rarr; Añadir a pantalla de inicio</em>.</li>
+    </ol>
+    <p>📺 <a href="https://youtu.be/wTPf2dNtry8" target="_blank" rel="noopener noreferrer">Ver vídeo tutorial en YouTube</a></p>
 
     <div class="info-warn-box">
       <strong>⚠️ Persistencia de datos:</strong> al no usar servidor ni base de datos externa, tus módulos cerrados del ciclo, copias, token y preferencias se guardan únicamente en el <code>localStorage</code> de tu navegador y dominio actuales. Usa <strong>Exportar ciclo JSON</strong> (e <strong>Importar JSON</strong>) para guardar copias de seguridad.

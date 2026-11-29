@@ -74,6 +74,21 @@ npm run build      # Typecheck + build de producción en dist/
 npm run build:ext  # Typecheck + build de extensión de Chrome en dist-extension/
 ```
 
+## Instalar como aplicación o acceso directo (PWA)
+
+Al estar configurada como **PWA**, puedes instalar **IOC Tracker** como aplicación independiente (sin barra de navegador) en cualquier dispositivo:
+
+- **Chrome / Edge (escritorio):**
+  1. Abre la web publicada en Google Chrome.
+  2. Haz clic en el icono de **Instalar IOC Tracker** en la parte derecha de la barra de direcciones (o abre el menú **⋮ → Enviar, guardar y compartir → Instalar página como aplicación…**).
+  3. Confirma pulsando **Instalar** para tenerla como app independiente y acceso directo en tu escritorio/Dock.
+- **Safari (Mac):** menú **Archivo → Añadir al Dock**.
+- **iOS (Safari) / Android (Chrome):** **Compartir / Menú → Añadir a pantalla de inicio / Instalar aplicación**.
+
+[![Ver vídeo: Cómo instalar IOC Tracker como app en Chrome](https://img.youtube.com/vi/wTPf2dNtry8/hqdefault.jpg)](https://youtu.be/wTPf2dNtry8)
+
+📺 **[Ver tutorial en YouTube (Instalar IOC Tracker como app en Chrome)](https://youtu.be/wTPf2dNtry8)**
+
 ## Instalar como extensión de Chrome
 
 1. Ejecuta `npm run build:ext` para generar la carpeta `dist-extension/` (Manifest V3, sin scripts remotos y con permisos para `https://ioc.xtec.cat/*`).
