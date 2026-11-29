@@ -95,6 +95,28 @@
       </div>
 
       <details class="guide-box">
+        <summary data-i18n="tgSummary">Avisos per Telegram (opcional)</summary>
+        <div class="form-grid" style="margin-top: 0.75rem;">
+          <div>
+            <label for="tgBotInput" data-i18n="tgBotLabel">Bot Token (@BotFather)</label>
+            <input id="tgBotInput" type="password" autocomplete="off" />
+          </div>
+          <div>
+            <label for="tgChatInput" data-i18n="tgChatLabel">Chat ID (@userinfobot)</label>
+            <input id="tgChatInput" type="text" autocomplete="off" />
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top: 0.7rem;">
+          <button id="tgTestBtn" class="btn-secondary" type="button" data-i18n="tgTestBtn">Provar avís Telegram</button>
+        </div>
+        <ol>
+          <li data-i18n-html="tgStep1">Obre <strong>@BotFather</strong> a Telegram, envia <code>/newbot</code> i copia el <strong>Bot Token</strong>.</li>
+          <li data-i18n-html="tgStep2">Obre <strong>@userinfobot</strong> (o escriu al teu bot) per obtenir el teu <strong>Chat ID</strong>.</li>
+          <li data-i18n-html="tgStep3">Enganxa tots dos camps aquí i prem <strong>Provar avís Telegram</strong>.</li>
+        </ol>
+      </details>
+
+      <details class="guide-box">
         <summary data-i18n="helpSummary">Com aconseguir el teu token del Campus IOC? (3 passos)</summary>
         <ol>
           <li data-i18n-html="step1">Entra al Campus IOC i fes clic al teu <strong>nom / foto</strong> (a dalt a la dreta) &rarr; <strong>Preferències</strong>.</li>

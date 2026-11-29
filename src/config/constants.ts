@@ -9,6 +9,8 @@ export const STORAGE_KEYS = {
   THEME: "ioc_notas_theme_v1",
   EXPEDIENT: "ioc_notas_expedient_v1",
   CYCLE_RECORD: "ioc_notas_cycle_v1",
+  TELEGRAM_BOT: "ioc_notas_tg_bot_v1",
+  TELEGRAM_CHAT: "ioc_notas_tg_chat_v1",
   SEL_COURSES: "ioc_notas_sel_courses_v1",
   SEL_FORUMS: "ioc_notas_sel_forums_v1",
 } as const;

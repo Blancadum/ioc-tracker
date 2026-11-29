@@ -25,6 +25,7 @@ import { translate, type TranslationKey } from "./i18n";
 import { downloadJson } from "./services/export";
 import { requestNotificationPermission, sendBrowserNotification } from "./services/notifications";
 import { storageService } from "./services/storage";
+import { sendTelegramMessage } from "./services/telegram";
 import { createStore } from "./state/store";
 import type { ClosedModuleEntry, GradeCache, StatusType, TabId } from "./types/app";
 import { renderCycleRecord } from "./ui/cycleRenderer";
@@ -58,6 +59,9 @@ const dom = {
   checkBtn: getEl<HTMLButtonElement>("checkBtn"),
   clearBtn: getEl<HTMLButtonElement>("clearBtn"),
   notifyPermBtn: getEl<HTMLButtonElement>("notifyPermBtn"),
+  tgBotInput: getEl<HTMLInputElement>("tgBotInput"),
+  tgChatInput: getEl<HTMLInputElement>("tgChatInput"),
+  tgTestBtn: getEl<HTMLButtonElement>("tgTestBtn"),
   langBtn: getEl<HTMLButtonElement>("langBtn"),
   themeBtn: getEl<HTMLButtonElement>("themeBtn"),
   statusBar: getEl<HTMLDivElement>("statusBar"),
@@ -131,6 +135,8 @@ function applyLanguage(): void {
   }
 
   dom.tokenInput.placeholder = translate(lang, "tokenPh");
+  dom.tgBotInput.placeholder = translate(lang, "tgBotPh");
+  dom.tgChatInput.placeholder = translate(lang, "tgChatPh");
   dom.filterInput.placeholder = translate(lang, "filterPh");
   dom.cycleNameInput.placeholder = translate(lang, "cycleNamePh");
   dom.cycleGradeInput.placeholder = translate(lang, "cycleGradePh");
@@ -338,10 +344,20 @@ async function handleCheckGrades(fromPopupApply = false): Promise<void> {
 
     if (result.newCount > 0) {
       showStatus(translate(lang, "foundNew")(result.newCount, nowStr), "success");
+      const alertSummary = result.newAlerts.slice(0, 5).join("\n");
       sendBrowserNotification(
         translate(lang, "notifTitle"),
         result.newAlerts.slice(0, 3).join("\n")
       );
+      const tgBot = dom.tgBotInput.value.trim();
+      const tgChat = dom.tgChatInput.value.trim();
+      if (tgBot && tgChat) {
+        void sendTelegramMessage(
+          tgBot,
+          tgChat,
+          `🔔 ${translate(lang, "notifTitle")}:\n${alertSummary}`
+        ).catch(() => {});
+      }
     } else {
       showStatus(translate(lang, "noNew")(nowStr), "info");
     }
@@ -558,7 +574,11 @@ function setupEventListeners(): void {
     storageService.remove(STORAGE_KEYS.CACHE);
     storageService.remove(STORAGE_KEYS.SEL_COURSES);
     storageService.remove(STORAGE_KEYS.SEL_FORUMS);
+    storageService.remove(STORAGE_KEYS.TELEGRAM_BOT);
+    storageService.remove(STORAGE_KEYS.TELEGRAM_CHAT);
     dom.tokenInput.value = "";
+    dom.tgBotInput.value = "";
+    dom.tgChatInput.value = "";
     dom.selectorSection.classList.remove("show");
     store.setState({
       discoveredCourses: [],
@@ -585,6 +605,40 @@ function setupEventListeners(): void {
     }
   });
 
+  dom.tgBotInput.addEventListener("input", () => {
+    const val = dom.tgBotInput.value.trim();
+    if (val) storageService.setString(STORAGE_KEYS.TELEGRAM_BOT, val);
+    else storageService.remove(STORAGE_KEYS.TELEGRAM_BOT);
+  });
+
+  dom.tgChatInput.addEventListener("input", () => {
+    const val = dom.tgChatInput.value.trim();
+    if (val) storageService.setString(STORAGE_KEYS.TELEGRAM_CHAT, val);
+    else storageService.remove(STORAGE_KEYS.TELEGRAM_CHAT);
+  });
+
+  dom.tgTestBtn.addEventListener("click", async () => {
+    const { lang } = store.getState();
+    const bot = dom.tgBotInput.value.trim();
+    const chat = dom.tgChatInput.value.trim();
+    if (!bot || !chat) {
+      showStatus(translate(lang, "tgMissing"), "error");
+      return;
+    }
+    storageService.setString(STORAGE_KEYS.TELEGRAM_BOT, bot);
+    storageService.setString(STORAGE_KEYS.TELEGRAM_CHAT, chat);
+    dom.tgTestBtn.disabled = true;
+    try {
+      await sendTelegramMessage(bot, chat, translate(lang, "tgTestMsg"));
+      showStatus(translate(lang, "tgTestOk"), "success");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      showStatus(`Error: ${message}`, "error");
+    } finally {
+      dom.tgTestBtn.disabled = false;
+    }
+  });
+
   dom.autoRefreshCheck.addEventListener("change", () => {
     if (autoTimer) {
       clearInterval(autoTimer);
@@ -601,6 +655,11 @@ function bootstrap(): void {
   applyTheme(store.getState().theme);
   applyLanguage();
   setupEventListeners();
+
+  const savedTgBot = storageService.getString(STORAGE_KEYS.TELEGRAM_BOT);
+  const savedTgChat = storageService.getString(STORAGE_KEYS.TELEGRAM_CHAT);
+  if (savedTgBot) dom.tgBotInput.value = savedTgBot;
+  if (savedTgChat) dom.tgChatInput.value = savedTgChat;
 
   const savedToken = storageService.getString(STORAGE_KEYS.TOKEN);
   if (savedToken) {

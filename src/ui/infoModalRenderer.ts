@@ -72,6 +72,14 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
       </ol>
       ${videoHtml("Obrir vídeo tutorial a YouTube")}
 
+      <h3>5. Avisos per Telegram (tutorial pas a pas)</h3>
+      <ol>
+        <li><strong>Crea el teu bot:</strong> obre <strong>@BotFather</strong> a Telegram, envia <code>/newbot</code>, tria nom i usuari acabat en <code>bot</code>, i copia el <strong>Bot Token</strong>. Després entra al teu nou bot i prem <strong>Iniciar</strong>.</li>
+        <li><strong>Aconsegueix el teu Chat ID:</strong> obre <strong>@userinfobot</strong> a Telegram, prem <strong>Iniciar</strong> i copia el número d'<code>Id</code>.</li>
+        <li><strong>Connecta'l:</strong> a <strong>Configuració (⚙️) &rarr; Avisos per Telegram</strong>, enganxa tots dos camps i prem <strong>Provar avís Telegram</strong>.</li>
+        <li><strong>Com funciona:</strong> cada vegada que actualitzis les notes (o cada 15 minuts si actives <em>Auto-comprovar</em>), si surt una nota nova el bot t'enviarà un missatge a Telegram amb l'assignatura i la qualificació.</li>
+      </ol>
+
       <div class="info-warn-box">
         <strong>⚠️ Persistència de dades:</strong> en no utilitzar servidor ni base de dades externa, els teus mòduls tancats del cicle, còpies, token i preferències es desen únicament al <code>localStorage</code> del teu navegador i domini actuals. Fes servir <strong>Exportar cicle JSON</strong> (i <strong>Importar JSON</strong>) per guardar còpies de seguretat.
       </div>
@@ -127,6 +135,14 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
       <li>En <strong>Safari (Mac)</strong>: <em>Archivo &rarr; Añadir al Dock</em>. En el móvil: <em>Compartir / Menú &rarr; Añadir a pantalla de inicio</em>.</li>
     </ol>
     ${videoHtml("Abrir vídeo tutorial en YouTube")}
+
+    <h3>5. Avisos por Telegram (tutorial paso a paso)</h3>
+    <ol>
+      <li><strong>Crea tu bot:</strong> abre <strong>@BotFather</strong> en Telegram, envía <code>/newbot</code>, elige nombre y usuario acabado en <code>bot</code>, y copia el <strong>Bot Token</strong>. Después entra a tu nuevo bot y pulsa <strong>Iniciar</strong>.</li>
+      <li><strong>Consigue tu Chat ID:</strong> abre <strong>@userinfobot</strong> en Telegram, pulsa <strong>Iniciar</strong> y copia el número de <code>Id</code>.</li>
+      <li><strong>Conéctalo:</strong> en <strong>Ajustes (⚙️) &rarr; Avisos por Telegram</strong>, pega ambos campos y pulsa <strong>Probar aviso Telegram</strong>.</li>
+      <li><strong>Cómo funciona:</strong> cada vez que actualices tus notas (o cada 15 minutos si activas <em>Auto-comprobar</em>), si sale una nota nueva tu bot te enviará un mensaje a Telegram con la asignatura y la calificación.</li>
+    </ol>
 
     <div class="info-warn-box">
       <strong>⚠️ Persistencia de datos:</strong> al no usar servidor ni base de datos externa, tus módulos cerrados del ciclo, copias, token y preferencias se guardan únicamente en el <code>localStorage</code> de tu navegador y dominio actuales. Usa <strong>Exportar ciclo JSON</strong> (e <strong>Importar JSON</strong>) para guardar copias de seguridad.

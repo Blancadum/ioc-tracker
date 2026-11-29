@@ -109,6 +109,18 @@ export interface TranslationSchema {
   notifDenied: string;
   autoOn: string;
   notifTitle: string;
+  tgSummary: string;
+  tgBotLabel: string;
+  tgBotPh: string;
+  tgChatLabel: string;
+  tgChatPh: string;
+  tgTestBtn: string;
+  tgTestMsg: string;
+  tgTestOk: string;
+  tgMissing: string;
+  tgStep1: string;
+  tgStep2: string;
+  tgStep3: string;
 }
 
 export type TranslationKey = keyof TranslationSchema;

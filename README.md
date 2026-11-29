@@ -47,6 +47,23 @@ Aplicación web 100% cliente para consultar calificaciones del Campus IOC (notas
 
 > **⚠️ Persistencia de datos:** Al no usar servidor ni base de datos externa, tus módulos cerrados del ciclo, copias del expediente, token y preferencias se guardan únicamente en el `localStorage` de tu navegador y dominio actuales. Si borras los datos del navegador, usas modo incógnito o cambias de dispositivo/URL, esos datos no estarán disponibles; usa **Exportar ciclo JSON** (e **Importar JSON**) para guardar copias de seguridad.
 
+### 4. Conectar avisos por Telegram (tutorial paso a paso)
+Puedes recibir un mensaje en Telegram cada vez que salga una nota nueva:
+
+1. **Crea tu propio bot con `@BotFather`:**
+   - Busca **`@BotFather`** en Telegram (el oficial verificado) y pulsa **Iniciar**.
+   - Envía el comando `/newbot`.
+   - Elige un nombre visible (ej. `IOC Tracker Avisos`) y un usuario acabado en `bot` (ej. `mi_ioc_tracker_bot`).
+   - Copia el **Bot Token** que te devuelve (ej. `123456789:AAH...`).
+   - **Importante:** abre el enlace de tu nuevo bot (`t.me/tu_bot`) y pulsa **Iniciar** para que pueda enviarte mensajes.
+2. **Consigue tu Chat ID:**
+   - Busca **`@userinfobot`** en Telegram, pulsa **Iniciar** y copia el número que aparece en **`Id`**.
+3. **Conéctalo en IOC Tracker:**
+   - En la web online, abre **Ajustes (⚙️) → Avisos por Telegram (opcional)**.
+   - Pega tu **Bot Token** y tu **Chat ID** y pulsa **Probar aviso Telegram** (recibirás un mensaje de confirmación en tu chat).
+4. **Cómo funciona a partir de ahí:**
+   - Cada vez que pulses actualizar (↻) o automáticamente cada 15 minutos si activas **Auto-comprobar cada 15 minutos**, si Moodle publica una calificación nueva, tu bot te enviará un aviso al instante con la asignatura, actividad y nota.
+
 ## Arquitectura
 
 ```text
