@@ -1,17 +1,17 @@
-import paso1Img from "../../docs/images/PASO1.png";
-import paso2Img from "../../docs/images/PASO2.png";
-import paso3Img from "../../docs/images/PASO3.png";
-import paso4Img from "../../docs/images/PASO4.png";
-import paso5Img from "../../docs/images/PASO5.png";
-import paso6Img from "../../docs/images/PASO6.png";
-import tab1Img from "../../docs/images/TAB_1_NOTAS.png";
-import tab2Img from "../../docs/images/TAB_2_CICLO.png";
-import tab3Img from "../../docs/images/TAB_3_TODO.png";
-import tab4Img from "../../docs/images/TAB_4_AVISOS.png";
-import tab5Img from "../../docs/images/TAB_5_COPIAS.png";
-import tab6Img from "../../docs/images/TAB_6_INFO.png";
-import tgNewbotImg from "../../docs/images/telegram-newbot.jpeg";
-import tgTmeImg from "../../docs/images/telegram-tme.jpeg";
+import paso1Img from "../assets/guide/PASO1.webp";
+import paso2Img from "../assets/guide/PASO2.webp";
+import paso3Img from "../assets/guide/PASO3.webp";
+import paso4Img from "../assets/guide/PASO4.webp";
+import paso5Img from "../assets/guide/PASO5.webp";
+import paso6Img from "../assets/guide/PASO6.webp";
+import tab1Img from "../assets/guide/TAB_1_NOTAS.webp";
+import tab2Img from "../assets/guide/TAB_2_CICLO.webp";
+import tab3Img from "../assets/guide/TAB_3_TODO.webp";
+import tab4Img from "../assets/guide/TAB_4_AVISOS.webp";
+import tab5Img from "../assets/guide/TAB_5_COPIAS.webp";
+import tab6Img from "../assets/guide/TAB_6_INFO.webp";
+import tgNewbotImg from "../assets/guide/telegram-newbot.webp";
+import tgTmeImg from "../assets/guide/telegram-tme.webp";
 import type { Language } from "../types/app";
 
 export function renderInfoModalBody(container: HTMLElement, lang: Language): void {
@@ -42,26 +42,26 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
         <h4 style="margin: 0.8rem 0 0.4rem;">A. Aconseguir el teu token del Campus IOC</h4>
         <ol>
           <li>Entra al <strong>Campus IOC</strong>, fes clic al teu <strong>nom o foto</strong> (a dalt a la dreta) i selecciona <strong>Preferències</strong>:<br />
-            <img class="info-step-img" src="${paso1Img}" alt="Pas 1: Obrir Preferències" />
+            <img class="info-step-img" loading="lazy" decoding="async" src="${paso1Img}" alt="Pas 1: Obrir Preferències" />
           </li>
           <li>Dins de <strong>Compte d'usuari</strong>, entra a <strong>Claus de seguretat</strong>:<br />
-            <img class="info-step-img" src="${paso2Img}" alt="Pas 2: Entrar a Claus de seguretat" />
+            <img class="info-step-img" loading="lazy" decoding="async" src="${paso2Img}" alt="Pas 2: Entrar a Claus de seguretat" />
           </li>
           <li>A la fila <strong>Moodle mobile web service</strong>, fes clic a <strong>Reiniciar</strong>:<br />
-            <img class="info-step-img" src="${paso3Img}" alt="Pas 3: Reiniciar Moodle mobile web service" />
+            <img class="info-step-img" loading="lazy" decoding="async" src="${paso3Img}" alt="Pas 3: Reiniciar Moodle mobile web service" />
           </li>
           <li>Copia el codi de <strong>32 caràcters</strong> que apareix a dalt prement <strong>Copiar al porta-retalls</strong>:<br />
-            <img class="info-step-img" src="${paso4Img}" alt="Pas 4: Copiar el token" />
+            <img class="info-step-img" loading="lazy" decoding="async" src="${paso4Img}" alt="Pas 4: Copiar el token" />
           </li>
         </ol>
 
         <h4 style="margin: 0.9rem 0 0.4rem;">B. Connectar l'aplicació i triar assignatures</h4>
         <ol>
           <li>Obre l'aplicació i prem la icona de <strong>Configuració (⚙️)</strong> a dalt a la dreta:<br />
-            <img class="info-step-img" src="${paso5Img}" alt="Pas 5: Obrir Configuració" />
+            <img class="info-step-img" loading="lazy" decoding="async" src="${paso5Img}" alt="Pas 5: Obrir Configuració" />
           </li>
           <li>Enganxa el teu token a <strong>Token personal de Moodle (32 caràcters)</strong>:<br />
-            <img class="info-step-img" src="${paso6Img}" alt="Pas 6: Enganxar el token" />
+            <img class="info-step-img" loading="lazy" decoding="async" src="${paso6Img}" alt="Pas 6: Enganxar el token" />
           </li>
           <li>Marca <strong>Recordar el token en aquest navegador</strong>, prem <strong>Carregar assignatures</strong>, selecciona les teves assignatures/butlletins i prem <strong>Aplicar selecció i veure expedient</strong>.</li>
         </ol>
@@ -69,22 +69,22 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
         <h4 style="margin: 0.9rem 0 0.4rem;">C. Estructura de la web (què trobaràs a cada pestanya)</h4>
         <ul>
           <li><strong>Expedient de Notes:</strong> desplegables per assignatura amb notes directes (EAC, EAF, tasques), mitjanes RA/AC, PAF 1/2, filtre, còpia local i impressió en <strong>PDF</strong>:<br />
-            <img class="info-step-img" src="${tab1Img}" alt="Pestanya Expedient de Notes" />
+            <img class="info-step-img" loading="lazy" decoding="async" src="${tab1Img}" alt="Pestanya Expedient de Notes" />
           </li>
           <li><strong>Expedient del Cicle:</strong> combina els mòduls ja tancats (nota i hores opcionals) amb les notes actuals per calcular la <strong>mitjana global i ponderada del cicle</strong>:<br />
-            <img class="info-step-img" src="${tab2Img}" alt="Pestanya Expedient del Cicle" />
+            <img class="info-step-img" loading="lazy" decoding="async" src="${tab2Img}" alt="Pestanya Expedient del Cicle" />
           </li>
           <li><strong>To-Do del Campus:</strong> propers lliuraments amb indicador d'urgència i exportació JSON (MiCampus):<br />
-            <img class="info-step-img" src="${tab3Img}" alt="Pestanya To-Do del Campus" />
+            <img class="info-step-img" loading="lazy" decoding="async" src="${tab3Img}" alt="Pestanya To-Do del Campus" />
           </li>
           <li><strong>Avisos / Butlletí:</strong> missatges destacats (<em>Butlletins de tutoria</em>) i fòrums d'avisos per assignatura:<br />
-            <img class="info-step-img" src="${tab4Img}" alt="Pestanya Avisos / Butlletí" />
+            <img class="info-step-img" loading="lazy" decoding="async" src="${tab4Img}" alt="Pestanya Avisos / Butlletí" />
           </li>
           <li><strong>Còpies desades:</strong> historial local (fins a 20 còpies) i exportació a JSON:<br />
-            <img class="info-step-img" src="${tab5Img}" alt="Pestanya Còpies desades" />
+            <img class="info-step-img" loading="lazy" decoding="async" src="${tab5Img}" alt="Pestanya Còpies desades" />
           </li>
           <li><strong>Manual / Info:</strong> guia organitzada en 3 opcions (Campus IOC, App en Chrome i Bot de Telegram):<br />
-            <img class="info-step-img" src="${tab6Img}" alt="Pestanya Manual / Info" />
+            <img class="info-step-img" loading="lazy" decoding="async" src="${tab6Img}" alt="Pestanya Manual / Info" />
           </li>
         </ul>
       </details>
@@ -105,10 +105,10 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
         <p style="margin-top: 0.65rem;">Rep un missatge automàtic al teu Telegram cada vegada que surti una nota nova:</p>
         <ol>
           <li><strong>Crea el teu bot:</strong> obre <strong>@BotFather</strong> a Telegram, envia <code>/newbot</code>, tria nom i usuari acabat en <code>bot</code>:<br />
-            <img class="info-step-img info-tg-img" src="${tgNewbotImg}" alt="Enviar /newbot a BotFather" />
+            <img class="info-step-img info-tg-img" loading="lazy" decoding="async" src="${tgNewbotImg}" alt="Enviar /newbot a BotFather" />
           </li>
           <li><strong>Inicia el teu bot i copia el token:</strong> entra a l'enllaç <code>t.me/...</code> que et dona <strong>@BotFather</strong>, prem <strong>Iniciar</strong> i copia el <strong>Bot Token</strong>:<br />
-            <img class="info-step-img info-tg-img" src="${tgTmeImg}" alt="Obrir enllaç t.me i copiar token" />
+            <img class="info-step-img info-tg-img" loading="lazy" decoding="async" src="${tgTmeImg}" alt="Obrir enllaç t.me i copiar token" />
           </li>
           <li><strong>Aconsegueix el teu Chat ID:</strong> obre <strong>@userinfobot</strong> a Telegram, prem <strong>Iniciar</strong> i copia el número d'<code>Id</code>.</li>
           <li><strong>Connecta'l:</strong> a <strong>Configuració (⚙️) &rarr; Avisos per Telegram</strong>, enganxa tots dos camps i prem <strong>Provar avís Telegram</strong>.</li>
@@ -178,26 +178,26 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
       <h4 style="margin: 0.8rem 0 0.4rem;">A. Conseguir tu token del Campus IOC</h4>
       <ol>
         <li>Entra al <strong>Campus IOC</strong>, haz clic en tu <strong>nombre o foto</strong> (arriba a la derecha) y selecciona <strong>Preferencias</strong>:<br />
-          <img class="info-step-img" src="${paso1Img}" alt="Paso 1: Abrir Preferencias" />
+          <img class="info-step-img" loading="lazy" decoding="async" src="${paso1Img}" alt="Paso 1: Abrir Preferencias" />
         </li>
         <li>Dentro de <strong>Cuenta de usuario</strong>, entra en <strong>Claves de seguridad</strong>:<br />
-          <img class="info-step-img" src="${paso2Img}" alt="Paso 2: Entrar en Claves de seguridad" />
+          <img class="info-step-img" loading="lazy" decoding="async" src="${paso2Img}" alt="Paso 2: Entrar en Claves de seguridad" />
         </li>
         <li>En la fila <strong>Moodle mobile web service</strong>, haz clic en <strong>Reiniciar</strong>:<br />
-          <img class="info-step-img" src="${paso3Img}" alt="Paso 3: Reiniciar Moodle mobile web service" />
+          <img class="info-step-img" loading="lazy" decoding="async" src="${paso3Img}" alt="Paso 3: Reiniciar Moodle mobile web service" />
         </li>
         <li>Copia el código de <strong>32 caracteres</strong> que aparece arriba pulsando <strong>Copiar al portapapeles</strong>:<br />
-          <img class="info-step-img" src="${paso4Img}" alt="Paso 4: Copiar el token" />
+          <img class="info-step-img" loading="lazy" decoding="async" src="${paso4Img}" alt="Paso 4: Copiar el token" />
         </li>
       </ol>
 
       <h4 style="margin: 0.9rem 0 0.4rem;">B. Conectar la aplicación y elegir asignaturas</h4>
       <ol>
         <li>Abre la aplicación y pulsa en el icono de <strong>Ajustes (⚙️)</strong> arriba a la derecha:<br />
-          <img class="info-step-img" src="${paso5Img}" alt="Paso 5: Abrir Ajustes" />
+          <img class="info-step-img" loading="lazy" decoding="async" src="${paso5Img}" alt="Paso 5: Abrir Ajustes" />
         </li>
         <li>Pega tu token en <strong>Token personal de Moodle (32 caracteres)</strong>:<br />
-          <img class="info-step-img" src="${paso6Img}" alt="Paso 6: Pegar el token" />
+          <img class="info-step-img" loading="lazy" decoding="async" src="${paso6Img}" alt="Paso 6: Pegar el token" />
         </li>
         <li>Marca <strong>Recordar el token en este navegador</strong>, pulsa <strong>Cargar asignaturas</strong>, selecciona tus asignaturas/boletines y pulsa <strong>Aplicar selección y ver expediente</strong>.</li>
       </ol>
@@ -205,22 +205,22 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
       <h4 style="margin: 0.9rem 0 0.4rem;">C. Estructura de la web (qué encontrarás en cada pestaña)</h4>
       <ul>
         <li><strong>Expediente de Notas:</strong> desplegables por asignatura con notas directas (EAC, EAF, tareas), medias RA/AC, PAF 1/2, filtro, copia local e impresión en <strong>PDF</strong>:<br />
-          <img class="info-step-img" src="${tab1Img}" alt="Pestaña Expediente de Notas" />
+          <img class="info-step-img" loading="lazy" decoding="async" src="${tab1Img}" alt="Pestaña Expediente de Notas" />
         </li>
         <li><strong>Expediente del Ciclo:</strong> combina tus módulos ya cerrados (nota y horas opcionales) con las notas actuales para calcular la <strong>media global y ponderada del ciclo</strong>:<br />
-          <img class="info-step-img" src="${tab2Img}" alt="Pestaña Expediente del Ciclo" />
+          <img class="info-step-img" loading="lazy" decoding="async" src="${tab2Img}" alt="Pestaña Expediente del Ciclo" />
         </li>
         <li><strong>To-Do del Campus:</strong> próximas entregas con indicador de urgencia y exportación JSON (MiCampus):<br />
-          <img class="info-step-img" src="${tab3Img}" alt="Pestaña To-Do del Campus" />
+          <img class="info-step-img" loading="lazy" decoding="async" src="${tab3Img}" alt="Pestaña To-Do del Campus" />
         </li>
         <li><strong>Avisos / Boletín:</strong> mensajes destacados (<em>Boletines de tutoría</em>) y foros de avisos por asignatura:<br />
-          <img class="info-step-img" src="${tab4Img}" alt="Pestaña Avisos / Boletín" />
+          <img class="info-step-img" loading="lazy" decoding="async" src="${tab4Img}" alt="Pestaña Avisos / Boletín" />
         </li>
         <li><strong>Copias guardadas:</strong> historial local (hasta 20 copias) y exportación a JSON:<br />
-          <img class="info-step-img" src="${tab5Img}" alt="Pestaña Copias guardadas" />
+          <img class="info-step-img" loading="lazy" decoding="async" src="${tab5Img}" alt="Pestaña Copias guardadas" />
         </li>
         <li><strong>Manual / Info:</strong> guía organizada en 3 opciones (Campus IOC, App en Chrome y Bot de Telegram):<br />
-          <img class="info-step-img" src="${tab6Img}" alt="Pestaña Manual / Info" />
+          <img class="info-step-img" loading="lazy" decoding="async" src="${tab6Img}" alt="Pestaña Manual / Info" />
         </li>
       </ul>
     </details>
@@ -241,10 +241,10 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
       <p style="margin-top: 0.65rem;">Recibe un mensaje automático en tu Telegram cada vez que salga una nota nueva:</p>
       <ol>
         <li><strong>Crea tu bot:</strong> abre <strong>@BotFather</strong> en Telegram, envía <code>/newbot</code>, elige nombre y usuario acabado en <code>bot</code>:<br />
-          <img class="info-step-img info-tg-img" src="${tgNewbotImg}" alt="Enviar /newbot a BotFather" />
+          <img class="info-step-img info-tg-img" loading="lazy" decoding="async" src="${tgNewbotImg}" alt="Enviar /newbot a BotFather" />
         </li>
         <li><strong>Inicia tu bot y copia el token:</strong> entra al enlace <code>t.me/...</code> que te da <strong>@BotFather</strong>, pulsa <strong>Iniciar</strong> y copia el <strong>Bot Token</strong>:<br />
-          <img class="info-step-img info-tg-img" src="${tgTmeImg}" alt="Abrir enlace t.me y copiar token" />
+          <img class="info-step-img info-tg-img" loading="lazy" decoding="async" src="${tgTmeImg}" alt="Abrir enlace t.me y copiar token" />
         </li>
         <li><strong>Consigue tu Chat ID:</strong> abre <strong>@userinfobot</strong> en Telegram, pulsa <strong>Iniciar</strong> y copia el número de <code>Id</code>.</li>
         <li><strong>Conéctalo:</strong> en <strong>Ajustes (⚙️) &rarr; Avisos por Telegram</strong>, pega ambos campos y pulsa <strong>Probar aviso Telegram</strong>.</li>

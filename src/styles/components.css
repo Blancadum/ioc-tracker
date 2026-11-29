@@ -8,6 +8,13 @@
 .info-body {
   font-size: 0.92rem;
   line-height: 1.62;
+  overflow-wrap: anywhere;
+}
+
+.info-body code,
+.guide-box code {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .info-body h3 {
@@ -269,14 +276,23 @@ details.course-accordion[open] .chevron { transform: rotate(90deg); }
 }
 
 @media (max-width: 820px) {
-  .split-grid { grid-template-columns: 1fr; }
+  .split-grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.75rem;
+  }
+}
+
+.split-grid > * {
+  min-width: 0;
 }
 
 .col-box {
   border: 1px solid var(--border);
   border-radius: 10px;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   background: var(--card);
+  max-width: 100%;
 }
 
 .col-title {
@@ -363,7 +379,15 @@ tbody tr:hover { background: var(--thead-bg); }
 }
 
 @media (max-width: 720px) {
-  .summary-3col { grid-template-columns: 1fr; }
+  .summary-3col {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.75rem;
+  }
+  td,
+  th {
+    padding: 0.55rem 0.65rem;
+    font-size: 0.84rem;
+  }
 }
 
 .summary-card {
@@ -472,6 +496,12 @@ tbody tr:hover { background: var(--thead-bg); }
   .cycle-form input:first-child,
   .cycle-form button {
     grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .cycle-form {
+    grid-template-columns: 1fr;
   }
 }
 

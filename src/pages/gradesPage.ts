@@ -4,11 +4,9 @@ import "../styles/components.css";
 import "../styles/print.css";
 
 import { initAppShell } from "../components/layout";
-import { STORAGE_KEYS } from "../config/constants";
 import { saveExpedientSnapshot } from "../domain/expedientService";
 import { translate } from "../i18n";
-import { getSessionSnapshot, refreshFromCampus } from "../services/sessionCache";
-import { storageService } from "../services/storage";
+import { getActiveMoodleToken, getSessionSnapshot, refreshFromCampus } from "../services/sessionCache";
 import type { CourseReport, Language } from "../types/app";
 import { renderCourses } from "../ui/gradesRenderer";
 
@@ -30,7 +28,7 @@ function render(lang: Language, isLoading = false): void {
   } else {
     const msg = isLoading
       ? translate(lang, "connecting")
-      : storageService.getString(STORAGE_KEYS.TOKEN)
+      : getActiveMoodleToken()
         ? translate(lang, "noResults")
         : translate(lang, "errNoToken");
     coursesContainer.innerHTML = `<p style="color: var(--muted);">${msg}</p>`;
@@ -39,7 +37,7 @@ function render(lang: Language, isLoading = false): void {
 
 async function sync(): Promise<void> {
   const lang = shell.getLang();
-  if (!storageService.getString(STORAGE_KEYS.TOKEN)) {
+  if (!getActiveMoodleToken()) {
     window.location.href = "./settings.html";
     return;
   }

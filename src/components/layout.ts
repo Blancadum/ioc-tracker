@@ -1,7 +1,7 @@
 import logoDarkUrl from "../assets/logo.png";
 import logoLightUrl from "../assets/logo-light.png";
 import { STORAGE_KEYS } from "../config/constants";
-import { computeCycleSummary, extractCurrentModuleStatus, getClosedModules } from "../domain/cycleService";
+import { computeCycleSummary, extractCurrentModuleStatus, getClosedModules } from "../domain/fpService";
 import { translate, type TranslationKey } from "../i18n";
 import { storageService } from "../services/storage";
 import type { CourseReport, Language, StatusType, TabId, Theme } from "../types/app";

@@ -8,6 +8,26 @@ import type { CourseReport, Language, NewsGroup, TodoItem } from "../types/app";
 import type { MoodleCourse, MoodleSiteInfo } from "../types/moodle";
 
 const SESSION_SNAPSHOT_KEY = "ioc_tracker_session_v1";
+const SESSION_TOKEN_KEY = "ioc_tracker_session_token_v1";
+
+export function getActiveMoodleToken(): string {
+  const persisted = storageService.getString(STORAGE_KEYS.TOKEN)?.trim();
+  if (persisted) return persisted;
+  try {
+    return sessionStorage.getItem(SESSION_TOKEN_KEY)?.trim() || "";
+  } catch {
+    return "";
+  }
+}
+
+export function setSessionMoodleToken(token: string): void {
+  try {
+    if (token.trim()) sessionStorage.setItem(SESSION_TOKEN_KEY, token.trim());
+    else sessionStorage.removeItem(SESSION_TOKEN_KEY);
+  } catch {
+    // ignore
+  }
+}
 
 export interface SessionSnapshot {
   updatedAt: number;
@@ -39,6 +59,7 @@ export function saveSessionSnapshot(data: SessionSnapshot): void {
 export function clearSessionSnapshot(): void {
   try {
     sessionStorage.removeItem(SESSION_SNAPSHOT_KEY);
+    sessionStorage.removeItem(SESSION_TOKEN_KEY);
   } catch {
     // ignore
   }
@@ -50,7 +71,7 @@ export async function refreshFromCampus(options: {
   selectedForumIds?: Set<string>;
   discoveredCourses?: MoodleCourse[];
 }): Promise<SessionSnapshot> {
-  const token = storageService.getString(STORAGE_KEYS.TOKEN)?.trim() || "";
+  const token = getActiveMoodleToken();
   if (!token) {
     throw new Error(translate(options.lang, "errNoToken"));
   }

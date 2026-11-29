@@ -1,4 +1,4 @@
-import { computeCycleSummary } from "../domain/cycleService";
+import { computeCycleSummary } from "../domain/fpService";
 import { escapeHtml } from "../domain/htmlUtils";
 import { translate } from "../i18n";
 import type { ClosedModuleEntry, CourseReport, Language } from "../types/app";

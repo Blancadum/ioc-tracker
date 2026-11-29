@@ -10,7 +10,7 @@ import {
   deleteClosedModule,
   getClosedModules,
   replaceClosedModules,
-} from "../domain/cycleService";
+} from "../domain/fpService";
 import { translate } from "../i18n";
 import { downloadJson } from "../services/export";
 import { getSessionSnapshot, refreshFromCampus } from "../services/sessionCache";

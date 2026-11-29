@@ -1,5 +1,11 @@
 * { box-sizing: border-box; }
 
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 body {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -70,10 +76,16 @@ header {
 
 main {
   max-width: 1120px;
+  width: 100%;
   margin: 1.5rem auto;
   padding: 0 1.1rem 3.5rem;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.35rem;
+}
+
+main > * {
+  min-width: 0;
 }
 
 .card {
@@ -82,6 +94,8 @@ main {
   border-radius: 14px;
   padding: 1.4rem;
   box-shadow: var(--shadow);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .card h2 {
@@ -165,7 +179,7 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 0.9rem;
 }
 

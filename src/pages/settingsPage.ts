@@ -8,7 +8,13 @@ import { STORAGE_KEYS } from "../config/constants";
 import { discoverCatalog } from "../domain/campusService";
 import { translate } from "../i18n";
 import { requestNotificationPermission } from "../services/notifications";
-import { clearSessionSnapshot, getSessionSnapshot, refreshFromCampus } from "../services/sessionCache";
+import {
+  clearSessionSnapshot,
+  getActiveMoodleToken,
+  getSessionSnapshot,
+  refreshFromCampus,
+  setSessionMoodleToken,
+} from "../services/sessionCache";
 import { storageService } from "../services/storage";
 import { sendTelegramMessage } from "../services/telegram";
 import type { DiscoveredForum, Language } from "../types/app";
@@ -57,8 +63,13 @@ async function handleDiscover(): Promise<void> {
     shell.setStatus(translate(lang, "errNoToken"), "error");
     return;
   }
-  if (rememberCheck.checked) storageService.setString(STORAGE_KEYS.TOKEN, token);
-  else storageService.remove(STORAGE_KEYS.TOKEN);
+  if (rememberCheck.checked) {
+    storageService.setString(STORAGE_KEYS.TOKEN, token);
+    setSessionMoodleToken("");
+  } else {
+    storageService.remove(STORAGE_KEYS.TOKEN);
+    setSessionMoodleToken(token);
+  }
 
   checkBtn.disabled = true;
   shell.setStatus(translate(lang, "connecting"), "info");
@@ -190,9 +201,10 @@ clearBtn.addEventListener("click", () => {
 });
 
 applyPlaceholders(shell.getLang());
-const savedToken = storageService.getString(STORAGE_KEYS.TOKEN);
+const savedToken = getActiveMoodleToken();
 if (savedToken) {
   tokenInput.value = savedToken;
+  rememberCheck.checked = Boolean(storageService.getString(STORAGE_KEYS.TOKEN));
   void handleDiscover();
 }
 tgBotInput.value = storageService.getString(STORAGE_KEYS.TELEGRAM_BOT) || "";

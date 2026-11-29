@@ -6,7 +6,7 @@ import {
   extractCurrentModuleStatus,
   getClosedModules,
   replaceClosedModules,
-} from "../src/domain/cycleService";
+} from "../src/domain/fpService";
 import { StorageService } from "../src/services/storage";
 import type { CourseReport } from "../src/types/app";
 
@@ -34,7 +34,7 @@ function createMemoryStorage(): Storage {
   };
 }
 
-describe("cycleService", () => {
+describe("fpService", () => {
   let storage: StorageService;
 
   beforeEach(() => {
