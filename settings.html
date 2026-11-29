@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IOC Tracker · Configuració</title>
+  <meta name="theme-color" content="#005a9c" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+</head>
+<body>
+  <header id="appHeader"></header>
+  <main>
+    <div id="statusBar" class="status-bar"></div>
+    <section id="statsSection" class="stats"></section>
+    <section id="workspaceCard" class="card">
+      <nav id="appNav"></nav>
+      <h2 style="margin-top: 0;" data-i18n="sec1"></h2>
+
+      <div class="form-grid">
+        <div>
+          <label for="tokenInput" data-i18n="tokenLabel"></label>
+          <input id="tokenInput" type="password" autocomplete="off" />
+        </div>
+        <button id="checkBtn" class="btn-primary" data-i18n="checkBtn"></button>
+      </div>
+
+      <div id="selectorSection" class="selector-section">
+        <div class="selector-box">
+          <div class="selector-head">
+            <span data-i18n="selCoursesTitle"></span>
+            <label class="checkbox-inline">
+              <input id="selectAllCourses" type="checkbox" checked />
+              <span data-i18n="selectAll"></span>
+            </label>
+          </div>
+          <div id="coursesCheckList" class="selector-list"></div>
+        </div>
+
+        <div class="selector-box">
+          <div class="selector-head">
+            <span data-i18n="selForumsTitle"></span>
+            <label class="checkbox-inline">
+              <input id="selectAllForums" type="checkbox" checked />
+              <span data-i18n="selectAll"></span>
+            </label>
+          </div>
+          <div id="forumsCheckList" class="selector-list"></div>
+        </div>
+
+        <button id="applySelectionBtn" class="btn-primary" type="button" data-i18n="applyBtn"></button>
+      </div>
+
+      <div class="btn-row">
+        <label class="checkbox-inline">
+          <input id="rememberCheck" type="checkbox" checked />
+          <span data-i18n="remember"></span>
+        </label>
+        <button id="notifyPermBtn" class="btn-secondary" type="button" data-i18n="notifyBtn"></button>
+        <button id="clearBtn" class="btn-danger" type="button" data-i18n="clearBtn"></button>
+      </div>
+
+      <details class="guide-box">
+        <summary data-i18n="tgSummary"></summary>
+        <div class="form-grid" style="margin-top: 0.75rem;">
+          <div>
+            <label for="tgBotInput" data-i18n="tgBotLabel"></label>
+            <input id="tgBotInput" type="password" autocomplete="off" />
+          </div>
+          <div>
+            <label for="tgChatInput" data-i18n="tgChatLabel"></label>
+            <input id="tgChatInput" type="text" autocomplete="off" />
+          </div>
+        </div>
+        <div class="btn-row" style="margin-top: 0.7rem;">
+          <label class="checkbox-inline">
+            <input id="tgOptGrades" type="checkbox" checked />
+            <span data-i18n="tgOptGrades"></span>
+          </label>
+          <label class="checkbox-inline">
+            <input id="tgOptNews" type="checkbox" checked />
+            <span data-i18n="tgOptNews"></span>
+          </label>
+          <label class="checkbox-inline">
+            <input id="tgOptTodo" type="checkbox" checked />
+            <span data-i18n="tgOptTodo"></span>
+          </label>
+          <button id="tgTestBtn" class="btn-secondary" type="button" data-i18n="tgTestBtn"></button>
+        </div>
+        <ol>
+          <li data-i18n-html="tgStep1"></li>
+          <li data-i18n-html="tgStep2"></li>
+          <li data-i18n-html="tgStep3"></li>
+        </ol>
+      </details>
+
+      <details class="guide-box">
+        <summary data-i18n="helpSummary"></summary>
+        <ol>
+          <li data-i18n-html="step1"></li>
+          <li data-i18n-html="step2"></li>
+          <li data-i18n-html="step3"></li>
+        </ol>
+        <p style="margin: 0.6rem 0 0;" data-i18n-html="privacy"></p>
+      </details>
+    </section>
+  </main>
+  <footer id="appFooter"></footer>
+  <script type="module" src="/src/pages/settingsPage.ts"></script>
+</body>
+</html>

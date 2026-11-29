@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IOC Tracker · Expedient i Notes del Campus IOC</title>
+  <title>IOC Tracker · Expedient i Notes</title>
   <meta name="theme-color" content="#005a9c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -11,243 +11,33 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-
-  <!--
-    TRAÇABILITAT D'ÚS (OPCIONAL, SENSE COOKIES):
-    Quan publiquis aquesta app a GitHub Pages o Netlify, crea un compte gratuït a GoatCounter
-    (https://www.goatcounter.com) o Cloudflare Web Analytics i enganxa aquí la teva línia:
-    <script data-goatcounter="https://EL-TEU-USUARI.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
-  -->
 </head>
 <body>
-  <header>
-    <div class="header-inner">
-      <div class="brand">
-        <img id="brandLogo" class="brand-logo" alt="IOC Tracker" />
-        <div>
-          <h1 data-i18n="title">IOC Tracker · Expedient i Notes</h1>
-          <p data-i18n="subtitle">Notes directes, mitjanes RA/AC, To-Do i avisos a Chrome i per chatbot</p>
-        </div>
-      </div>
-      <div class="header-actions">
-        <button id="refreshTopBtn" class="header-btn" type="button" title="Actualitzar">↻</button>
-        <button id="infoToggleBtn" class="header-btn" type="button" title="Informació / Manual">ℹ️</button>
-        <button id="settingsToggleBtn" class="header-btn" type="button" title="Configuració">⚙️</button>
-        <button id="langBtn" class="header-btn" type="button">ES</button>
-        <button id="themeBtn" class="header-btn" type="button">🌙</button>
-      </div>
-    </div>
-  </header>
-
+  <header id="appHeader"></header>
   <main>
     <div id="statusBar" class="status-bar"></div>
-
-    <section id="statsSection" class="stats">
-      <div class="stat-box">
-        <div class="stat-label" data-i18n="statSemesterAvg">Mitjana del semestre</div>
-        <div id="statSemesterAvg" class="stat-val">—</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label" data-i18n="statCycleAvg">Mitjana del cicle</div>
-        <div id="statCycleAvg" class="stat-val">—</div>
-      </div>
-    </section>
-
+    <section id="statsSection" class="stats"></section>
     <section id="workspaceCard" class="card">
-      <div class="tabs" role="tablist">
-        <button class="tab-btn active" data-tab="grades" type="button" data-i18n="tabGrades">Expedient de Notes</button>
-        <button class="tab-btn" data-tab="cycle" type="button" data-i18n="tabCycle">Expedient del Cicle</button>
-        <button class="tab-btn" data-tab="todo" type="button" data-i18n="tabTodo">To-Do del Campus</button>
-        <button class="tab-btn" data-tab="news" type="button" data-i18n="tabNews">Avisos / Butlletí</button>
-        <button class="tab-btn" data-tab="expedient" type="button" data-i18n="tabExpedient">Còpies desades</button>
-        <button class="tab-btn" data-tab="info" type="button" data-i18n="tabInfo">Manual / Info</button>
-        <button class="tab-btn" data-tab="settings" type="button" data-i18n="tabSettings">Configuració</button>
-      </div>
-
-      <div id="panel-grades" class="tab-panel active">
-        <div class="toolbar">
-          <div class="toolbar-group">
-            <input id="filterInput" type="text" />
-            <label class="checkbox-inline">
-              <input id="onlyGradedCheck" type="checkbox" />
-              <span data-i18n="onlyGraded">Només amb nota</span>
-            </label>
-          </div>
-          <div class="toolbar-group">
-            <button id="expandAllBtn" class="btn-secondary" type="button" data-i18n="expandAll">Obrir totes</button>
-            <button id="collapseAllBtn" class="btn-secondary" type="button" data-i18n="collapseAll">Tancar totes</button>
-            <button id="saveExpedientBtn" class="btn-secondary" type="button" data-i18n="saveExpBtn">Desar còpia</button>
-            <button id="printPdfBtn" class="btn-secondary" type="button" data-i18n="printBtn">PDF</button>
-          </div>
-        </div>
-        <div id="coursesContainer"></div>
-      </div>
-
-      <div id="panel-cycle" class="tab-panel">
-        <div class="toolbar">
-          <div class="toolbar-group">
-            <span style="color: var(--muted); font-size: 0.9rem;" data-i18n="cycleHint">Combina els mòduls ja tancats amb les notes de l'aula actual per calcular la mitjana global del cicle.</span>
-          </div>
-          <div class="toolbar-group">
-            <button id="exportCycleBtn" class="btn-secondary" type="button" data-i18n="cycleExportBtn">Exportar cicle JSON</button>
-            <button id="importCycleBtn" class="btn-secondary" type="button" data-i18n="cycleImportBtn">Importar JSON</button>
-            <input id="importCycleInput" type="file" accept="application/json" style="display: none;" />
-          </div>
-        </div>
-        <form id="cycleAddForm" class="cycle-form">
-          <input id="cycleNameInput" type="text" required />
-          <input id="cycleGradeInput" type="number" min="0" max="10" step="0.01" required />
-          <input id="cycleHoursInput" type="number" min="1" step="1" />
-          <input id="cycleTermInput" type="text" />
-          <button class="btn-primary" type="submit" data-i18n="cycleAddBtn">Afegir mòdul</button>
-        </form>
-        <div id="cycleContainer"></div>
-      </div>
-
-      <div id="panel-todo" class="tab-panel">
-        <div class="toolbar">
-          <div class="toolbar-group">
-            <span style="color: var(--muted); font-size: 0.9rem;" data-i18n="todoHint">Propers lliuraments i esdeveniments pendents del Campus IOC</span>
-          </div>
-          <div class="toolbar-group">
-            <button id="exportTodoBtn" class="btn-secondary" type="button" data-i18n="exportTodoBtn">Exportar To-Do JSON (MiCampus)</button>
-          </div>
-        </div>
-        <div id="todoContainer" class="todo-list"></div>
-      </div>
-
-      <div id="panel-news" class="tab-panel">
-        <div class="toolbar">
-          <div class="toolbar-group">
-            <span style="color: var(--muted); font-size: 0.9rem;" data-i18n="newsHint">Últims missatges del Tauler d'avisos i butlletins per assignatura</span>
-          </div>
-          <div class="toolbar-group">
-            <button id="expandNewsBtn" class="btn-secondary" type="button" data-i18n="expandAll">Obrir totes</button>
-            <button id="collapseNewsBtn" class="btn-secondary" type="button" data-i18n="collapseAll">Tancar totes</button>
-          </div>
-        </div>
-        <div id="newsContainer"></div>
-      </div>
-
-      <div id="panel-expedient" class="tab-panel">
-        <div class="toolbar">
-          <div class="toolbar-group">
-            <span style="color: var(--muted); font-size: 0.9rem;" data-i18n="expHint">Còpies locals guardades al teu navegador</span>
-          </div>
-          <div class="toolbar-group">
-            <button id="exportJsonBtn" class="btn-secondary" type="button" data-i18n="exportJsonBtn">Exportar JSON</button>
-            <button id="clearExpedientBtn" class="btn-danger" type="button" data-i18n="clearExpBtn">Esborrar còpies</button>
-          </div>
-        </div>
-        <div id="expedientContainer"></div>
-      </div>
-
-      <div id="panel-info" class="tab-panel">
-        <div id="infoTabBody" class="info-body"></div>
-      </div>
-
-      <div id="panel-settings" class="tab-panel">
-        <h2 style="margin-top: 0;" data-i18n="sec1">Connexió segura amb el teu token de Moodle</h2>
-
-        <div class="form-grid">
-          <div>
-            <label for="tokenInput" data-i18n="tokenLabel">Token personal de Moodle (32 caràcters)</label>
-            <input id="tokenInput" type="password" autocomplete="off" />
-          </div>
-          <button id="checkBtn" class="btn-primary" data-i18n="checkBtn">Carregar assignatures</button>
-        </div>
-
-        <div id="selectorSection" class="selector-section">
-          <div class="selector-box">
-            <div class="selector-head">
-              <span data-i18n="selCoursesTitle">Assignatures (Notes i To-Do)</span>
-              <label class="checkbox-inline">
-                <input id="selectAllCourses" type="checkbox" checked />
-                <span data-i18n="selectAll">Seleccionar totes</span>
-              </label>
-            </div>
-            <div id="coursesCheckList" class="selector-list"></div>
-          </div>
-
-          <div class="selector-box">
-            <div class="selector-head">
-              <span data-i18n="selForumsTitle">Butlletins i Avisos</span>
-              <label class="checkbox-inline">
-                <input id="selectAllForums" type="checkbox" checked />
-                <span data-i18n="selectAll">Seleccionar tots</span>
-              </label>
-            </div>
-            <div id="forumsCheckList" class="selector-list"></div>
-          </div>
-
-          <button id="applySelectionBtn" class="btn-primary" type="button" data-i18n="applyBtn">Aplicar selecció i veure expedient</button>
-        </div>
-
-        <div class="btn-row">
+      <nav id="appNav"></nav>
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <input id="filterInput" type="text" />
           <label class="checkbox-inline">
-            <input id="rememberCheck" type="checkbox" checked />
-            <span data-i18n="remember">Recordar el token en aquest navegador</span>
+            <input id="onlyGradedCheck" type="checkbox" />
+            <span data-i18n="onlyGraded">Només amb nota</span>
           </label>
-          <label class="checkbox-inline">
-            <input id="autoRefreshCheck" type="checkbox" />
-            <span data-i18n="autoRefresh">Auto-comprovar cada 15 minuts</span>
-          </label>
-          <button id="notifyPermBtn" class="btn-secondary" type="button" data-i18n="notifyBtn">Activar avisos del navegador</button>
-          <button id="clearBtn" class="btn-danger" type="button" data-i18n="clearBtn">Esborrar token i dades</button>
         </div>
-
-        <details class="guide-box">
-          <summary data-i18n="tgSummary">Avisos per Telegram (opcional)</summary>
-          <div class="form-grid" style="margin-top: 0.75rem;">
-            <div>
-              <label for="tgBotInput" data-i18n="tgBotLabel">Bot Token (@BotFather)</label>
-              <input id="tgBotInput" type="password" autocomplete="off" />
-            </div>
-            <div>
-              <label for="tgChatInput" data-i18n="tgChatLabel">Chat ID (@userinfobot)</label>
-              <input id="tgChatInput" type="text" autocomplete="off" />
-            </div>
-          </div>
-          <div class="btn-row" style="margin-top: 0.7rem;">
-            <label class="checkbox-inline">
-              <input id="tgOptGrades" type="checkbox" checked />
-              <span data-i18n="tgOptGrades">Noves notes</span>
-            </label>
-            <label class="checkbox-inline">
-              <input id="tgOptNews" type="checkbox" checked />
-              <span data-i18n="tgOptNews">Nous butlletins / avisos</span>
-            </label>
-            <label class="checkbox-inline">
-              <input id="tgOptTodo" type="checkbox" checked />
-              <span data-i18n="tgOptTodo">Entregues urgents (48h)</span>
-            </label>
-            <button id="tgTestBtn" class="btn-secondary" type="button" data-i18n="tgTestBtn">Provar avís Telegram</button>
-          </div>
-          <ol>
-            <li data-i18n-html="tgStep1">Obre <strong>@BotFather</strong> a Telegram, envia <code>/newbot</code> i copia el <strong>Bot Token</strong>.</li>
-            <li data-i18n-html="tgStep2">Obre <strong>@userinfobot</strong> (o escriu al teu bot) per obtenir el teu <strong>Chat ID</strong>.</li>
-            <li data-i18n-html="tgStep3">Enganxa tots dos camps aquí i prem <strong>Provar avís Telegram</strong>.</li>
-          </ol>
-        </details>
-
-        <details class="guide-box">
-          <summary data-i18n="helpSummary">Com aconseguir el teu token del Campus IOC? (3 passos)</summary>
-          <ol>
-            <li data-i18n-html="step1">Entra al Campus IOC i fes clic al teu <strong>nom / foto</strong> (a dalt a la dreta) &rarr; <strong>Preferències</strong>.</li>
-            <li data-i18n-html="step2">Dins de <em>Compte d'usuari</em>, entra a <strong>Claus de seguretat</strong>.</li>
-            <li data-i18n-html="step3">A la fila de <strong>Moodle mobile web service</strong>, fes clic a <strong>Reiniciar</strong> i copia el codi de 32 caràcters que apareix a dalt.</li>
-          </ol>
-          <p style="margin: 0.6rem 0 0;" data-i18n-html="privacy"><strong>Privacitat:</strong> El teu token es desa només al teu propi navegador (<code>localStorage</code>) i només s'envia directament al servidor oficial del IOC.</p>
-        </details>
+        <div class="toolbar-group">
+          <button id="expandAllBtn" class="btn-secondary" type="button" data-i18n="expandAll">Obrir totes</button>
+          <button id="collapseAllBtn" class="btn-secondary" type="button" data-i18n="collapseAll">Tancar totes</button>
+          <button id="saveExpedientBtn" class="btn-secondary" type="button" data-i18n="saveExpBtn">Desar còpia</button>
+          <button id="printPdfBtn" class="btn-secondary" type="button" data-i18n="printBtn">PDF</button>
+        </div>
       </div>
+      <div id="coursesContainer"></div>
     </section>
   </main>
-
-  <footer data-i18n-html="footer">
-    Creat per <strong>Blanca de Uña Martín</strong> (<a href="https://www.linkedin.com/in/blancadum/" target="_blank" rel="noopener noreferrer">LinkedIn</a>).<br />
-    Aquesta aplicació web <strong>no és oficial</strong> ni està afiliada al Departament d'Educació ni a l'Institut Obert de Catalunya (IOC). Funciona 100% al teu navegador connectant directament amb l'API oficial de Moodle.
-  </footer>
-
-  <script type="module" src="/src/main.ts"></script>
+  <footer id="appFooter"></footer>
+  <script type="module" src="/src/pages/gradesPage.ts"></script>
 </body>
 </html>

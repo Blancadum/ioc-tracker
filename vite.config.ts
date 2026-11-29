@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
@@ -21,6 +22,17 @@ export default defineConfig(({ mode }) => {
     build: {
       outDir: isExtension ? "dist-extension" : "dist",
       sourcemap: false,
+      rollupOptions: {
+        input: {
+          main: resolve(__dirname, "index.html"),
+          cycle: resolve(__dirname, "cycle.html"),
+          todo: resolve(__dirname, "todo.html"),
+          news: resolve(__dirname, "news.html"),
+          expedient: resolve(__dirname, "expedient.html"),
+          info: resolve(__dirname, "info.html"),
+          settings: resolve(__dirname, "settings.html"),
+        },
+      },
     },
     test: {
       environment: "jsdom",

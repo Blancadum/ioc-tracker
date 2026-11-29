@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IOC Tracker · Expedient del Cicle</title>
+  <meta name="theme-color" content="#005a9c" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+</head>
+<body>
+  <header id="appHeader"></header>
+  <main>
+    <div id="statusBar" class="status-bar"></div>
+    <section id="statsSection" class="stats"></section>
+    <section id="workspaceCard" class="card">
+      <nav id="appNav"></nav>
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <span style="color: var(--muted); font-size: 0.9rem;" data-i18n="cycleHint"></span>
+        </div>
+        <div class="toolbar-group">
+          <button id="exportCycleBtn" class="btn-secondary" type="button" data-i18n="cycleExportBtn"></button>
+          <button id="importCycleBtn" class="btn-secondary" type="button" data-i18n="cycleImportBtn"></button>
+          <input id="importCycleInput" type="file" accept="application/json" style="display: none;" />
+        </div>
+      </div>
+      <form id="cycleAddForm" class="cycle-form">
+        <input id="cycleNameInput" type="text" required />
+        <input id="cycleGradeInput" type="number" min="0" max="10" step="0.01" required />
+        <input id="cycleHoursInput" type="number" min="1" step="1" />
+        <input id="cycleTermInput" type="text" />
+        <button class="btn-primary" type="submit" data-i18n="cycleAddBtn"></button>
+      </form>
+      <div id="cycleContainer"></div>
+    </section>
+  </main>
+  <footer id="appFooter"></footer>
+  <script type="module" src="/src/pages/cyclePage.ts"></script>
+</body>
+</html>

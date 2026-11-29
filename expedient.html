@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IOC Tracker · Còpies desades</title>
+  <meta name="theme-color" content="#005a9c" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+</head>
+<body>
+  <header id="appHeader"></header>
+  <main>
+    <div id="statusBar" class="status-bar"></div>
+    <section id="statsSection" class="stats"></section>
+    <section id="workspaceCard" class="card">
+      <nav id="appNav"></nav>
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <span style="color: var(--muted); font-size: 0.9rem;" data-i18n="expHint"></span>
+        </div>
+        <div class="toolbar-group">
+          <button id="exportJsonBtn" class="btn-secondary" type="button" data-i18n="exportJsonBtn"></button>
+          <button id="clearExpedientBtn" class="btn-danger" type="button" data-i18n="clearExpBtn"></button>
+        </div>
+      </div>
+      <div id="expedientContainer"></div>
+    </section>
+  </main>
+  <footer id="appFooter"></footer>
+  <script type="module" src="/src/pages/expedientPage.ts"></script>
+</body>
+</html>
