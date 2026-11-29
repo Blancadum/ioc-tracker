@@ -7,6 +7,21 @@ import paso6Img from "../../docs/images/PASO6.png";
 import type { Language } from "../types/app";
 
 export function renderInfoModalBody(container: HTMLElement, lang: Language): void {
+  const isExt = typeof window !== "undefined" && window.location.protocol === "chrome-extension:";
+  const videoHtml = (label: string) =>
+    isExt
+      ? `<p>📺 <a href="https://youtu.be/wTPf2dNtry8" target="_blank" rel="noopener noreferrer">${label}</a></p>`
+      : `<div class="video-wrap">
+          <iframe
+            src="https://www.youtube-nocookie.com/embed/wTPf2dNtry8"
+            title="IOC Tracker Chrome App Tutorial"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+            loading="lazy"
+          ></iframe>
+        </div>
+        <p>📺 <a href="https://youtu.be/wTPf2dNtry8" target="_blank" rel="noopener noreferrer">${label}</a></p>`;
+
   if (lang === "ca") {
     container.innerHTML = `
       <p>Aplicació web 100% client per consultar qualificacions del Campus IOC (notes directes, mitjanes RA/AC, PAF 1/2), lliuraments pendents (To-Do), avisos importants i calcular la mitjana del teu cicle.</p>
@@ -55,7 +70,7 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
         <li>Obre la web a <strong>Google Chrome</strong> i fes clic a la icona d'<strong>Instal·lar</strong> a la barra d'adreces (o menú <strong>⋮ &rarr; Desa i comparteix &rarr; Instal·la la pàgina com a aplicació…</strong>).</li>
         <li>A <strong>Safari (Mac)</strong>: <em>Arxiu &rarr; Afegeix al Dock</em>. Al mòbil: <em>Comparteix / Menú &rarr; Afegeix a la pantalla d'inici</em>.</li>
       </ol>
-      <p>📺 <a href="https://youtu.be/wTPf2dNtry8" target="_blank" rel="noopener noreferrer">Veure vídeo tutorial a YouTube</a></p>
+      ${videoHtml("Obrir vídeo tutorial a YouTube")}
 
       <div class="info-warn-box">
         <strong>⚠️ Persistència de dades:</strong> en no utilitzar servidor ni base de dades externa, els teus mòduls tancats del cicle, còpies, token i preferències es desen únicament al <code>localStorage</code> del teu navegador i domini actuals. Fes servir <strong>Exportar cicle JSON</strong> (i <strong>Importar JSON</strong>) per guardar còpies de seguretat.
@@ -111,7 +126,7 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
       <li>Abre la web en <strong>Google Chrome</strong> y pulsa el icono de <strong>Instalar</strong> en la barra de direcciones (o menú <strong>⋮ &rarr; Enviar, guardar y compartir &rarr; Instalar página como aplicación…</strong>).</li>
       <li>En <strong>Safari (Mac)</strong>: <em>Archivo &rarr; Añadir al Dock</em>. En el móvil: <em>Compartir / Menú &rarr; Añadir a pantalla de inicio</em>.</li>
     </ol>
-    <p>📺 <a href="https://youtu.be/wTPf2dNtry8" target="_blank" rel="noopener noreferrer">Ver vídeo tutorial en YouTube</a></p>
+    ${videoHtml("Abrir vídeo tutorial en YouTube")}
 
     <div class="info-warn-box">
       <strong>⚠️ Persistencia de datos:</strong> al no usar servidor ni base de datos externa, tus módulos cerrados del ciclo, copias, token y preferencias se guardan únicamente en el <code>localStorage</code> de tu navegador y dominio actuales. Usa <strong>Exportar ciclo JSON</strong> (e <strong>Importar JSON</strong>) para guardar copias de seguridad.
