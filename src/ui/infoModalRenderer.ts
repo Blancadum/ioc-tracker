@@ -116,32 +116,53 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
         </ol>
       </details>
 
-      <details class="guide-box">
-        <summary>4) Preguntes freqüents (FAQ)</summary>
-        <div style="margin-top: 0.65rem;">
-          <p><strong>És una aplicació oficial del IOC?</strong><br />
-          No, és una eina no oficial feta per a l'alumnat. Funciona 100% al teu navegador i el teu token només s'envia directament al servidor oficial del Campus IOC.</p>
-
-          <p><strong>Per què no em funciona una altra clau de seguretat (com <code>mod_grouptool_administrate_groups</code>)?</strong><br />
-          Aquesta clau només dona permís per a grups de Grouptool. Has de copiar la clau de la fila <strong>Moodle mobile web service</strong>.</p>
-
-          <p><strong>Per què no surten assignatures ja aprovades d'altres cursos?</strong><br />
-          L'API de Moodle només retorna les aules on continues matriculat/da. Pots afegir els mòduls ja tancats a <strong>Expedient del Cicle</strong> per calcular la mitjana global de tot el cicle.</p>
-
-          <p><strong>Per què <code>NOTA_FINAL</code> surt com <code>-</code> fins a tenir la PAF?</strong><br />
-          Per evitar que aparegui una nota artificialment baixa (com un <code>1,00</code>) quan Moodle compta les EACs o la PAF pendents com a <code>0</code>.</p>
-
-          <p><strong>On es desen les meves dades i com les puc moure de dispositiu?</strong><br />
-          Al <code>localStorage</code> d'aquest navegador i domini. Fes servir <strong>Exportar cicle JSON</strong> i <strong>Importar JSON</strong> per guardar còpies o passar-les al mòbil/PC.</p>
-
-          <p style="margin-bottom: 0;"><strong>El bot de Telegram funciona amb la web tancada?</strong><br />
-          No: en ser 100% client (sense servidor), envia avisos mentre tinguis la pestanya, l'app PWA o l'extensió oberta.</p>
-        </div>
-      </details>
-
       <div class="info-warn-box">
         <strong>⚠️ Persistència de dades:</strong> en no utilitzar servidor ni base de dades externa, els teus mòduls tancats del cicle, còpies, token i preferències es desen únicament al <code>localStorage</code> del teu navegador i domini actuals. Fes servir <strong>Exportar cicle JSON</strong> (i <strong>Importar JSON</strong>) per guardar còpies de seguretat.
       </div>
+
+      <section class="faq-section">
+        <h3>Preguntes freqüents (FAQ)</h3>
+
+        <details class="guide-box faq-item">
+          <summary>Puc escriure-li ordres al bot de Telegram per demanar-li les notes o fer un fetch?</summary>
+          <p>No en aquesta versió pública 100% client: per poder respondre ordres entrants (com <code>/notas</code>) caldria un servidor amb els teus tokens en variables d'entorn, i com que la web és oberta per a tot l'alumnat, cap dada ni token s'emmagatzema en servidors. El bot funciona enviant avisos sortints automàtics; si vols consultar al moment des del mòbil, obre la web o la PWA instal·lada.</p>
+        </details>
+
+        <details class="guide-box faq-item">
+          <summary>El bot de Telegram funciona amb el mòbil bloquejat o la web tancada?</summary>
+          <p>No: en funcionar 100% al navegador del dispositiu, els navegadors congelen els temporitzadors en segon pla quan tanques la pestanya o bloqueges el mòbil. Envia els avisos mentre tinguis la web, la PWA o l'extensió oberta.</p>
+        </details>
+
+        <details class="guide-box faq-item">
+          <summary>De què avisa exactament el bot de Telegram?</summary>
+          <p>Per defecte avisa de <strong>noves notes</strong>, <strong>nous butlletins/avisos</strong> i <strong>entregues urgents (&lt;48h)</strong>. A <em>Configuració (⚙️) &rarr; Avisos per Telegram</em> pots activar o desactivar cada tipus d'avís per separat.</p>
+        </details>
+
+        <details class="guide-box faq-item">
+          <summary>És una aplicació oficial del IOC?</summary>
+          <p>No, és una eina no oficial feta per a l'alumnat. Funciona 100% al teu navegador i el teu token només s'envia directament al servidor oficial del Campus IOC.</p>
+        </details>
+
+        <details class="guide-box faq-item">
+          <summary>Per què no em funciona una altra clau de seguretat (com <code>mod_grouptool_administrate_groups</code>)?</summary>
+          <p>Aquesta clau només dona permís per a grups de Grouptool. Has de reiniciar i copiar la clau de la fila <strong>Moodle mobile web service</strong>.</p>
+        </details>
+
+        <details class="guide-box faq-item">
+          <summary>Per què no surten assignatures ja aprovades d'altres cursos a Expedient de Notes?</summary>
+          <p>L'API de Moodle només retorna les aules on continues matriculat/da. Pots afegir els mòduls ja tancats a <strong>Expedient del Cicle</strong> per calcular la mitjana global de tot el cicle.</p>
+        </details>
+
+        <details class="guide-box faq-item">
+          <summary>Per què <code>NOTA_FINAL</code> surt com <code>-</code> fins a tenir la PAF?</summary>
+          <p>Per evitar que aparegui una nota artificialment baixa (com un <code>1,00</code>) quan Moodle compta les EACs o la PAF pendents com a <code>0</code>.</p>
+        </details>
+
+        <details class="guide-box faq-item">
+          <summary>On es desen les meves dades i com les puc passar al mòbil o a un altre PC?</summary>
+          <p>Al <code>localStorage</code> d'aquest navegador i domini. Fes servir <strong>Exportar cicle JSON</strong> i <strong>Importar JSON</strong> per guardar còpies de seguretat o moure-les entre dispositius.</p>
+        </details>
+      </section>
     `;
     return;
   }
@@ -231,31 +252,52 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
       </ol>
     </details>
 
-    <details class="guide-box">
-      <summary>4) Preguntas frecuentes (FAQ)</summary>
-      <div style="margin-top: 0.65rem;">
-        <p><strong>¿Es una aplicación oficial del IOC?</strong><br />
-        No, es una herramienta no oficial creada para el alumnado. Funciona 100% en tu navegador y tu token solo se envía directamente al servidor oficial del Campus IOC.</p>
-
-        <p><strong>¿Por qué no funciona otra clave de seguridad (como <code>mod_grouptool_administrate_groups</code>)?</strong><br />
-        Esa clave solo da permisos para grupos de Grouptool. Debes copiar la clave de la fila <strong>Moodle mobile web service</strong>.</p>
-
-        <p><strong>¿Por qué no salen asignaturas ya aprobadas de otros años?</strong><br />
-        La API de Moodle solo devuelve las aulas en las que sigues matriculado/a. Puedes añadir tus módulos ya cerrados en <strong>Expediente del Ciclo</strong> para calcular la media global de todo el ciclo.</p>
-
-        <p><strong>¿Por qué <code>NOTA_FINAL</code> aparece como <code>-</code> hasta tener la PAF?</strong><br />
-        Para evitar mostrar una nota artificialmente baja (como un <code>1,00</code>) cuando Moodle cuenta las EACs o la PAF pendientes como <code>0</code>.</p>
-
-        <p><strong>¿Dónde se guardan mis datos y cómo los paso a otro dispositivo?</strong><br />
-        En el <code>localStorage</code> de ese navegador y dominio. Usa <strong>Exportar ciclo JSON</strong> e <strong>Importar JSON</strong> para guardar copias o moverlas entre móvil y ordenador.</p>
-
-        <p style="margin-bottom: 0;"><strong>¿El bot de Telegram funciona con la web cerrada?</strong><br />
-        No: al ser 100% cliente (sin servidor), envía los avisos mientras tengas la pestaña, la app PWA o la extensión abierta.</p>
-      </div>
-    </details>
-
     <div class="info-warn-box">
       <strong>⚠️ Persistencia de datos:</strong> al no usar servidor ni base de datos externa, tus módulos cerrados del ciclo, copias, token y preferencias se guardan únicamente en el <code>localStorage</code> de tu navegador y dominio actuales. Usa <strong>Exportar ciclo JSON</strong> (e <strong>Importar JSON</strong>) para guardar copias de seguridad.
     </div>
+
+    <section class="faq-section">
+      <h3>Preguntas frecuentes (FAQ)</h3>
+
+      <details class="guide-box faq-item">
+        <summary>¿Puedo escribir comandos al bot de Telegram para pedirle mis notas o hacer un fetch?</summary>
+        <p>No en esta versión pública 100% cliente: para responder a comandos entrantes (como <code>/notas</code>) haría falta un servidor con tus tokens en variables de entorno, y al ser una web abierta para todo el alumnado ningún token se guarda en servidores. El bot envía avisos salientes automáticos; si quieres consultar al instante desde el móvil, abre la web o la PWA instalada.</p>
+      </details>
+
+      <details class="guide-box faq-item">
+        <summary>¿El bot de Telegram funciona con el móvil bloqueado o la web cerrada?</summary>
+        <p>No: al funcionar 100% en el navegador del dispositivo, iOS y Android congelan los temporizadores en segundo plano cuando cierras la pestaña o bloqueas el móvil. Envía los avisos mientras tengas la web, la PWA o la extensión abierta.</p>
+      </details>
+
+      <details class="guide-box faq-item">
+        <summary>¿De qué avisa exactamente el bot de Telegram?</summary>
+        <p>Por defecto avisa de <strong>nuevas notas</strong>, <strong>nuevos boletines/avisos</strong> y <strong>entregas urgentes (&lt;48h)</strong>. En <em>Ajustes (⚙️) &rarr; Avisos por Telegram</em> puedes activar o desactivar cada tipo de aviso por separado.</p>
+      </details>
+
+      <details class="guide-box faq-item">
+        <summary>¿Es una aplicación oficial del IOC?</summary>
+        <p>No, es una herramienta no oficial creada para el alumnado. Funciona 100% en tu navegador y tu token solo se envía directamente al servidor oficial del Campus IOC.</p>
+      </details>
+
+      <details class="guide-box faq-item">
+        <summary>¿Por qué no funciona otra clave de seguridad (como <code>mod_grouptool_administrate_groups</code>)?</summary>
+        <p>Esa clave solo da permisos para grupos de Grouptool. Debes reiniciar y copiar la clave de la fila <strong>Moodle mobile web service</strong>.</p>
+      </details>
+
+      <details class="guide-box faq-item">
+        <summary>¿Por qué no salen asignaturas ya aprobadas de otros años en Expediente de Notas?</summary>
+        <p>La API de Moodle solo devuelve las aulas en las que sigues matriculado/a. Puedes añadir tus módulos ya cerrados en <strong>Expediente del Ciclo</strong> para calcular la media global de todo el ciclo.</p>
+      </details>
+
+      <details class="guide-box faq-item">
+        <summary>¿Por qué <code>NOTA_FINAL</code> aparece como <code>-</code> hasta tener la PAF?</summary>
+        <p>Para evitar mostrar una nota artificialmente baja (como un <code>1,00</code>) cuando Moodle cuenta las EACs o la PAF pendientes como <code>0</code>.</p>
+      </details>
+
+      <details class="guide-box faq-item">
+        <summary>¿Dónde se guardan mis datos y cómo los paso al móvil o a otro ordenador?</summary>
+        <p>En el <code>localStorage</code> de ese navegador y dominio. Usa <strong>Exportar ciclo JSON</strong> e <strong>Importar JSON</strong> para guardar copias de seguridad o moverlas entre dispositivos.</p>
+      </details>
+    </section>
   `;
 }

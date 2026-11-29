@@ -2,7 +2,7 @@ import type { TranslationSchema } from "./types";
 
 export const es: TranslationSchema = {
   title: "IOC Tracker · Expediente y Notas",
-  subtitle: "Notas directas, medias RA/AC, To-Do y avisos",
+  subtitle: "Notas directas, medias RA/AC, To-Do y avisos en Chrome y por chatbot",
   badge: "Herramienta no oficial · Alumnado",
   sec1: "Conexión segura con tu token de Moodle",
   infoTitle: "Manual de uso e información · IOC Tracker",
@@ -99,7 +99,7 @@ export const es: TranslationSchema = {
   cycleImportBtn: "Importar JSON",
   cycleImportOk: "Expediente del ciclo importado correctamente.",
   cycleImportErr: "Archivo JSON no válido para el expediente del ciclo.",
-  footer: "Creado por <strong>Blanca de Uña Martín</strong> (<a href=\"https://www.linkedin.com\" target=\"_blank\" rel=\"noopener noreferrer\">LinkedIn</a>).<br />Esta aplicación web <strong>no es oficial</strong> ni está afiliada al Departament d'Educació ni al Institut Obert de Catalunya (IOC). Funciona 100% en tu navegador conectando directamente con la API oficial de Moodle.",
+  footer: "Creado por <strong>Blanca de Uña Martín</strong> (<a href=\"https://www.linkedin.com/in/blancadum/\" target=\"_blank\" rel=\"noopener noreferrer\">LinkedIn</a>).<br />Esta aplicación web <strong>no es oficial</strong> ni está afiliada al Departament d'Educació ni al Institut Obert de Catalunya (IOC). Funciona 100% en tu navegador conectando directamente con la API oficial de Moodle.",
   errNoToken: "Abre la configuración (⚙️) e introduce tu token de Moodle.",
   connecting: "Conectando con el Campus IOC...",
   foundNew: (n, t) => `¡Se han detectado ${n} nota(s) nueva(s) a las ${t}!`,

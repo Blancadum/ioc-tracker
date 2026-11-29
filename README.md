@@ -145,7 +145,7 @@ Este repositorio incluye [.github/workflows/deploy.yml](.github/workflows/deploy
 
 ## Autora
 
-Creado por **Blanca de Uña Martín** · [LinkedIn](https://www.linkedin.com)
+Creado por **Blanca de Uña Martín** · [LinkedIn](https://www.linkedin.com/in/blancadum/)
 
 ## Preguntas frecuentes (FAQ)
 

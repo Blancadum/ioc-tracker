@@ -2,7 +2,7 @@ import type { TranslationSchema } from "./types";
 
 export const ca: TranslationSchema = {
   title: "IOC Tracker · Expedient i Notes",
-  subtitle: "Notes directes, mitjanes RA/AC, To-Do i avisos",
+  subtitle: "Notes directes, mitjanes RA/AC, To-Do i avisos a Chrome i per chatbot",
   badge: "Eina no oficial · Alumnat",
   sec1: "Connexió segura amb el teu token de Moodle",
   infoTitle: "Manual d'ús i informació · IOC Tracker",
@@ -99,7 +99,7 @@ export const ca: TranslationSchema = {
   cycleImportBtn: "Importar JSON",
   cycleImportOk: "Expedient del cicle importat correctament.",
   cycleImportErr: "Fitxer JSON no vàlid per a l'expedient del cicle.",
-  footer: "Creat per <strong>Blanca de Uña Martín</strong> (<a href=\"https://www.linkedin.com\" target=\"_blank\" rel=\"noopener noreferrer\">LinkedIn</a>).<br />Aquesta aplicació web <strong>no és oficial</strong> ni està afiliada al Departament d'Educació ni a l'Institut Obert de Catalunya (IOC). Funciona 100% al teu navegador connectant directament amb l'API oficial de Moodle.",
+  footer: "Creat per <strong>Blanca de Uña Martín</strong> (<a href=\"https://www.linkedin.com/in/blancadum/\" target=\"_blank\" rel=\"noopener noreferrer\">LinkedIn</a>).<br />Aquesta aplicació web <strong>no és oficial</strong> ni està afiliada al Departament d'Educació ni a l'Institut Obert de Catalunya (IOC). Funciona 100% al teu navegador connectant directament amb l'API oficial de Moodle.",
   errNoToken: "Obre la configuració (⚙️) i introdueix el teu token de Moodle.",
   connecting: "Connectant amb el Campus IOC...",
   foundNew: (n, t) => `S'han detectat ${n} nota(es) nova(es) a les ${t}!`,

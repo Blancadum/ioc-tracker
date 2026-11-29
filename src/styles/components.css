@@ -67,6 +67,26 @@
   display: block;
 }
 
+.faq-section {
+  margin-top: 1.5rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--border);
+}
+
+.faq-section h3 {
+  margin: 0 0 0.75rem;
+  font-size: 1.02rem;
+  color: var(--ioc-blue);
+}
+
+.faq-item {
+  margin-top: 0.55rem !important;
+}
+
+.faq-item p {
+  margin: 0.55rem 0 0;
+}
+
 .form-grid {
   display: grid;
   grid-template-columns: 1fr auto;
