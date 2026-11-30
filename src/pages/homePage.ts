@@ -142,6 +142,8 @@ if (cached) {
     void runGenerateSummary(cached.news, shell.getLang()).then(() => {
       shell.setStatus("", "info");
     });
+  } else if (!currentBoard && getActiveMoodleToken()) {
+    void handleRefreshForums(true);
   }
 } else {
   render(shell.getLang());

@@ -15,7 +15,7 @@ interface FlatNewsInput {
 
 export function getSavedHomeBoard(): HomeSummaryBoard | null {
   const saved = storageService.getJson<HomeSummaryBoard | null>(STORAGE_KEYS.HOME_SUMMARY, null);
-  if (!saved || !Array.isArray(saved.items)) return null;
+  if (!saved || !Array.isArray(saved.items) || saved.items.length === 0) return null;
   return saved;
 }
 
@@ -182,9 +182,7 @@ export async function generateHomeSummary(
 ): Promise<HomeSummaryBoard> {
   const flat = flattenNewsForSummary(newsGroups, lang);
   if (flat.length === 0) {
-    const empty: HomeSummaryBoard = { generatedAt: Date.now(), provider: "local", items: [] };
-    saveHomeBoard(empty);
-    return empty;
+    return { generatedAt: Date.now(), provider: "local", items: [] };
   }
 
   const trimmedKey = apiKey.trim();
