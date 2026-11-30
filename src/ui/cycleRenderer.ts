@@ -60,6 +60,7 @@ export function renderCycleRecord(
           <thead>
             <tr>
               <th>${escapeHtml(translate(lang, "cycleColModule"))}</th>
+              <th>${escapeHtml(translate(lang, "cycleColNewGrade"))}</th>
               <th>${escapeHtml(translate(lang, "cycleColSource"))}</th>
               <th style="text-align:right;">${escapeHtml(translate(lang, "cycleColGrade"))}</th>
             </tr>
@@ -79,9 +80,19 @@ export function renderCycleRecord(
                     : m.source === "provisional"
                       ? "grade-pill ra-grade"
                       : "grade-pill";
+                const newGradeHtml =
+                  m.newGrades && m.newGrades.length > 0
+                    ? `<div style="display:flex;flex-wrap:wrap;gap:0.3rem;">${m.newGrades
+                        .map(
+                          (g) =>
+                            `<span class="grade-pill new-grade" style="font-size:0.78rem;">★ ${escapeHtml(g.name)}: ${escapeHtml(g.grade)}</span>`
+                        )
+                        .join("")}</div>`
+                    : `<span style="color:var(--muted);">—</span>`;
                 return `
                   <tr>
                     <td><strong>${escapeHtml(m.name)}</strong></td>
+                    <td>${newGradeHtml}</td>
                     <td><span class="grade-pill ${m.source === "provisional" ? "ra-grade" : ""}">${escapeHtml(sourceLabel)}</span></td>
                     <td style="text-align:right;"><span class="${pillClass}">${escapeHtml(formatGrade(m.grade))}</span></td>
                   </tr>`;

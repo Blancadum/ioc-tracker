@@ -16,6 +16,8 @@ export const STORAGE_KEYS = {
   TODO_NOTIFIED_CACHE: "ioc_notas_todo_notified_v1",
   SEL_COURSES: "ioc_notas_sel_courses_v1",
   SEL_FORUMS: "ioc_notas_sel_forums_v1",
+  AI_API_KEY: "ioc_notas_ai_key_v1",
+  HOME_SUMMARY: "ioc_notas_home_summary_v1",
 } as const;
 
 export const CAMPUS_IDS = {

@@ -18,7 +18,8 @@ export interface AppShellContext {
 }
 
 const NAV_ITEMS: Array<{ id: TabId; href: string; i18n: TranslationKey }> = [
-  { id: "grades", href: "./index.html", i18n: "tabGrades" },
+  { id: "home", href: "./index.html", i18n: "tabHome" },
+  { id: "grades", href: "./grades.html", i18n: "tabGrades" },
   { id: "cycle", href: "./cycle.html", i18n: "tabCycle" },
   { id: "todo", href: "./todo.html", i18n: "tabTodo" },
   { id: "news", href: "./news.html", i18n: "tabNews" },
@@ -86,7 +87,21 @@ export function initAppShell(activeTab: TabId, options?: {
   }
 
   if (footerEl) {
-    footerEl.setAttribute("data-i18n-html", "footer");
+    footerEl.innerHTML = `
+      <div data-i18n-html="footer"></div>
+      <div class="bmc-footer-wrap">
+        <a
+          class="bmc-btn"
+          href="https://www.buymeacoffee.com/blancadumj"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Buy me a coffee"
+        >
+          <span class="bmc-icon" aria-hidden="true">☕</span>
+          <span>Buy me a coffee</span>
+        </a>
+      </div>
+    `;
   }
 
   const brandLogo = document.getElementById("brandLogo") as HTMLImageElement | null;

@@ -38,6 +38,8 @@ export interface SessionSnapshot {
   news: NewsGroup[];
   directGradedCount: number;
   newCount: number;
+  newNewsCount: number;
+  newTodoCount: number;
 }
 
 export function getSessionSnapshot(): SessionSnapshot | null {
@@ -108,6 +110,14 @@ export async function refreshFromCampus(options: {
 
   storageService.setJson(STORAGE_KEYS.CACHE, result.nextCache);
 
+  const prevNewsIds = storageService.getJson<string[]>(STORAGE_KEYS.NEWS_CACHE, []);
+  const newsDiff = diffNewsItems(result.news, prevNewsIds);
+  storageService.setJson(STORAGE_KEYS.NEWS_CACHE, newsDiff.nextSeenIds);
+
+  const prevTodoIds = storageService.getJson<string[]>(STORAGE_KEYS.TODO_NOTIFIED_CACHE, []);
+  const todoDiff = diffUrgentTodos(result.todos, prevTodoIds);
+  storageService.setJson(STORAGE_KEYS.TODO_NOTIFIED_CACHE, todoDiff.nextNotifiedIds);
+
   const snapshot: SessionSnapshot = {
     updatedAt: Date.now(),
     userInfo: catalog.userInfo,
@@ -116,16 +126,10 @@ export async function refreshFromCampus(options: {
     news: result.news,
     directGradedCount: result.directGradedCount,
     newCount: result.newCount,
+    newNewsCount: newsDiff.newAlerts.length,
+    newTodoCount: todoDiff.urgentAlerts.length,
   };
   saveSessionSnapshot(snapshot);
-
-  const prevNewsIds = storageService.getJson<string[]>(STORAGE_KEYS.NEWS_CACHE, []);
-  const newsDiff = diffNewsItems(result.news, prevNewsIds);
-  storageService.setJson(STORAGE_KEYS.NEWS_CACHE, newsDiff.nextSeenIds);
-
-  const prevTodoIds = storageService.getJson<string[]>(STORAGE_KEYS.TODO_NOTIFIED_CACHE, []);
-  const todoDiff = diffUrgentTodos(result.todos, prevTodoIds);
-  storageService.setJson(STORAGE_KEYS.TODO_NOTIFIED_CACHE, todoDiff.nextNotifiedIds);
 
   if (result.newCount > 0) {
     sendBrowserNotification(

@@ -41,6 +41,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         input: {
           main: resolve(__dirname, "index.html"),
+          grades: resolve(__dirname, "grades.html"),
           cycle: resolve(__dirname, "cycle.html"),
           todo: resolve(__dirname, "todo.html"),
           news: resolve(__dirname, "news.html"),

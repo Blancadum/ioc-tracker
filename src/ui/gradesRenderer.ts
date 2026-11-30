@@ -25,7 +25,11 @@ function renderDirectColumn(
       const pillsHtml = g.subs
         .map((it) => {
           const hasGrade = it.grade !== "-" && it.grade !== "";
-          const pillClass = hasGrade ? "grade-pill has-grade" : "grade-pill";
+          const pillClass = it.isNew
+            ? "grade-pill new-grade"
+            : hasGrade
+              ? "grade-pill has-grade"
+              : "grade-pill";
           const shortTag =
             g.subs.length > 1
               ? it.name.split(":")[0].replace(/Qüestionari/i, "Test").trim() + ": "
@@ -83,18 +87,20 @@ function renderRaColumn(items: GradeEntry[], lang: Language): string {
       if (g.ac) {
         const has = g.ac.grade !== "-";
         pills.push(
-          `<span class="grade-pill ${has ? "ra-grade" : ""}">AC: ${escapeHtml(g.ac.grade)}</span>`
+          `<span class="grade-pill ${g.ac.isNew ? "new-grade" : has ? "ra-grade" : ""}">AC: ${escapeHtml(g.ac.grade)}</span>`
         );
       }
       if (g.fin) {
         const has = g.fin.grade !== "-";
         pills.push(
-          `<span class="grade-pill ${has ? "has-grade" : ""}">Final: ${escapeHtml(g.fin.grade)}</span>`
+          `<span class="grade-pill ${g.fin.isNew ? "new-grade" : has ? "has-grade" : ""}">Final: ${escapeHtml(g.fin.grade)}</span>`
         );
       }
       for (const ex of g.extra) {
         const has = ex.grade !== "-";
-        pills.push(`<span class="grade-pill ${has ? "ra-grade" : ""}">${escapeHtml(ex.grade)}</span>`);
+        pills.push(
+          `<span class="grade-pill ${ex.isNew ? "new-grade" : has ? "ra-grade" : ""}">${escapeHtml(ex.grade)}</span>`
+        );
       }
       const anyNew = [g.ac, g.fin, ...g.extra].some((x) => x && x.isNew);
       return `
@@ -111,7 +117,7 @@ function renderRaColumn(items: GradeEntry[], lang: Language): string {
     rows += `
       <tr>
         <td>${escapeHtml(it.name)}${it.isNew ? `<span class="badge-new">${newTag}</span>` : ""}</td>
-        <td style="text-align:right;"><span class="grade-pill ${has ? "ra-grade" : ""}">${escapeHtml(it.grade)}</span></td>
+        <td style="text-align:right;"><span class="grade-pill ${it.isNew ? "new-grade" : has ? "ra-grade" : ""}">${escapeHtml(it.grade)}</span></td>
       </tr>
     `;
   }
@@ -192,7 +198,7 @@ export function renderCourses(
       const val = item ? item.grade : "-";
       const has = val !== "-" && val !== "";
       const nw = item && item.isNew ? `<span class="badge-new">${newTag}</span>` : "";
-      return `<span class="grade-pill ${has ? extraClass : ""}">${escapeHtml(val)}</span>${nw}`;
+      return `<span class="grade-pill ${item?.isNew ? "new-grade" : has ? extraClass : ""}">${escapeHtml(val)}</span>${nw}`;
     };
 
     const provBadgeHtml = `<span class="badge-new" style="background:var(--pill-bg);color:var(--muted);border-color:var(--border);">${escapeHtml(translate(lang, "provisionalTag"))}</span>`;

@@ -55,6 +55,23 @@ describe("fpService", () => {
       source: "final",
     });
 
+    const withNewGrade: CourseReport = {
+      name: "M08",
+      directItems: [
+        { name: "EAC1", grade: "8,00", isNew: false },
+        { name: "EAC2", grade: "9,50", isNew: true },
+      ],
+      raItems: [],
+      paf1: null,
+      paf2: null,
+    };
+    expect(extractCurrentModuleStatus(withNewGrade)).toEqual({
+      name: "M08",
+      grade: 8.75,
+      source: "provisional",
+      newGrades: [{ name: "EAC2", grade: "9,50" }],
+    });
+
     const withPendingAndLowMoodleAc: CourseReport = {
       name: "M07",
       directItems: [

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IOC Tracker · Expedient i Notes</title>
+  <meta name="theme-color" content="#005a9c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="IOC Tracker" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+</head>
+<body>
+  <header id="appHeader"></header>
+  <main>
+    <div id="statusBar" class="status-bar"></div>
+    <section id="statsSection" class="stats"></section>
+    <section id="workspaceCard" class="card">
+      <nav id="appNav"></nav>
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <input id="filterInput" type="text" />
+          <label class="checkbox-inline">
+            <input id="onlyGradedCheck" type="checkbox" />
+            <span data-i18n="onlyGraded">Només amb nota</span>
+          </label>
+        </div>
+        <div class="toolbar-group">
+          <button id="syncNowBtn" class="btn-primary" type="button">🔄 Sincronitzar</button>
+          <button id="expandAllBtn" class="btn-secondary" type="button" data-i18n="expandAll">Obrir totes</button>
+          <button id="collapseAllBtn" class="btn-secondary" type="button" data-i18n="collapseAll">Tancar totes</button>
+          <button id="saveExpedientBtn" class="btn-secondary" type="button" data-i18n="saveExpBtn">Desar còpia</button>
+          <button id="printPdfBtn" class="btn-secondary" type="button" data-i18n="printBtn">PDF</button>
+        </div>
+      </div>
+      <div id="coursesContainer"></div>
+    </section>
+  </main>
+  <footer id="appFooter"></footer>
+  <script type="module" src="/src/pages/gradesPage.ts"></script>
+</body>
+</html>

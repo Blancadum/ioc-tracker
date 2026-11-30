@@ -34,12 +34,14 @@ const selectAllCourses = document.getElementById("selectAllCourses") as HTMLInpu
 const selectAllForums = document.getElementById("selectAllForums") as HTMLInputElement;
 const tgBotInput = document.getElementById("tgBotInput") as HTMLInputElement;
 const tgChatInput = document.getElementById("tgChatInput") as HTMLInputElement;
+const aiKeyInput = document.getElementById("aiKeyInput") as HTMLInputElement | null;
 const tgServerEnableBtn = document.getElementById("tgServerEnableBtn") as HTMLButtonElement | null;
 const tgServerDisableBtn = document.getElementById("tgServerDisableBtn") as HTMLButtonElement | null;
 const tgServerStatus = document.getElementById("tgServerStatus") as HTMLParagraphElement | null;
 
 attachPasswordToggle(tokenInput);
 attachPasswordToggle(tgBotInput);
+if (aiKeyInput) attachPasswordToggle(aiKeyInput);
 const tgOptGrades = document.getElementById("tgOptGrades") as HTMLInputElement;
 const tgOptNews = document.getElementById("tgOptNews") as HTMLInputElement;
 const tgOptTodo = document.getElementById("tgOptTodo") as HTMLInputElement;
@@ -54,6 +56,7 @@ function applyPlaceholders(lang: Language): void {
   tokenInput.placeholder = translate(lang, "tokenPh");
   tgBotInput.placeholder = translate(lang, "tgBotPh");
   tgChatInput.placeholder = translate(lang, "tgChatPh");
+  if (aiKeyInput) aiKeyInput.placeholder = translate(lang, "aiKeyPh");
 }
 
 const shell = initAppShell("settings", {
@@ -127,7 +130,7 @@ applySelectionBtn.addEventListener("click", async () => {
   shell.setStatus(translate(lang, "connecting"), "info");
   try {
     await refreshFromCampus({ lang, selectedCourseIds, selectedForumIds, discoveredCourses });
-    window.location.href = "./index.html";
+    window.location.href = "./grades.html";
   } catch (err) {
     shell.setStatus(`Error: ${err instanceof Error ? err.message : String(err)}`, "error");
   } finally {
@@ -155,6 +158,11 @@ tgChatInput.addEventListener("input", () => {
   const v = tgChatInput.value.trim();
   if (v) storageService.setString(STORAGE_KEYS.TELEGRAM_CHAT, v);
   else storageService.remove(STORAGE_KEYS.TELEGRAM_CHAT);
+});
+aiKeyInput?.addEventListener("input", () => {
+  const v = aiKeyInput.value.trim();
+  if (v) storageService.setString(STORAGE_KEYS.AI_API_KEY, v);
+  else storageService.remove(STORAGE_KEYS.AI_API_KEY);
 });
 
 tgTestBtn.addEventListener("click", async () => {
@@ -372,10 +380,13 @@ clearBtn.addEventListener("click", () => {
   storageService.remove(STORAGE_KEYS.TG_PREFS);
   storageService.remove(STORAGE_KEYS.NEWS_CACHE);
   storageService.remove(STORAGE_KEYS.TODO_NOTIFIED_CACHE);
+  storageService.remove(STORAGE_KEYS.AI_API_KEY);
+  storageService.remove(STORAGE_KEYS.HOME_SUMMARY);
   clearSessionSnapshot();
   tokenInput.value = "";
   tgBotInput.value = "";
   tgChatInput.value = "";
+  if (aiKeyInput) aiKeyInput.value = "";
   selectorSection.classList.remove("show");
   shell.updateStats([]);
   shell.setStatus(translate(shell.getLang(), "cleared"), "info");
@@ -390,6 +401,7 @@ if (savedToken) {
 }
 tgBotInput.value = storageService.getString(STORAGE_KEYS.TELEGRAM_BOT) || "";
 tgChatInput.value = storageService.getString(STORAGE_KEYS.TELEGRAM_CHAT) || "";
+if (aiKeyInput) aiKeyInput.value = storageService.getString(STORAGE_KEYS.AI_API_KEY) || "";
 const prefs = storageService.getJson(STORAGE_KEYS.TG_PREFS, { grades: true, news: true, todo: true });
 tgOptGrades.checked = prefs.grades ?? true;
 tgOptNews.checked = prefs.news ?? true;

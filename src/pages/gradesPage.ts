@@ -109,7 +109,7 @@ if (cached) {
     cached.newCount > 0 ? translate(lang, "foundNew")(cached.newCount, cachedTime) : translate(lang, "noNew")(cachedTime),
     cached.newCount > 0 ? "success" : "info"
   );
-  if (getActiveMoodleToken()) {
+  if (getActiveMoodleToken() && Date.now() - cached.updatedAt > 5 * 60 * 1000) {
     void sync();
   }
 } else if (getActiveMoodleToken()) {

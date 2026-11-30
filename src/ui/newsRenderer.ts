@@ -1,4 +1,4 @@
-import { escapeHtml } from "../domain/htmlUtils";
+import { escapeHtml, formatMessageWithLinks, getNewsItemAnchor } from "../domain/htmlUtils";
 import { translate } from "../i18n";
 import type { Language, NewsGroup } from "../types/app";
 
@@ -40,6 +40,7 @@ export function renderNews(container: HTMLElement, groups: NewsGroup[], lang: La
           })
         : "";
       const post = document.createElement("details");
+      post.id = getNewsItemAnchor(n.courseId, n.subject, n.timeMs);
       post.className = "exp-item";
       post.style.marginBottom = "0";
       post.innerHTML = `
@@ -49,7 +50,7 @@ export function renderNews(container: HTMLElement, groups: NewsGroup[], lang: La
         </summary>
         <div style="margin-top:0.6rem; font-size:0.88rem;">
           <div style="color: var(--muted); margin-bottom:0.35rem;">${escapeHtml(n.forum)}${n.author ? ` · ${escapeHtml(n.author)}` : ""}</div>
-          <div style="white-space: pre-line;">${escapeHtml(n.message)}</div>
+          <div style="white-space: pre-line;">${formatMessageWithLinks(n.message)}</div>
         </div>
       `;
       body.appendChild(post);

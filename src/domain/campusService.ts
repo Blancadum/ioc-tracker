@@ -169,7 +169,7 @@ export async function fetchNewsAnnouncements(
             forum: cleanMoodleText(f.name),
             subject: cleanMoodleText(d.subject || d.name),
             author: cleanMoodleText(d.userfullname || ""),
-            message: cleanMoodleText(d.message || ""),
+            message: cleanMoodleText(d.message || "", true, true),
             timeMs: (d.timemodified || d.created || 0) * 1000,
           }));
         } catch {
@@ -178,19 +178,28 @@ export async function fetchNewsAnnouncements(
       })
     );
 
-    const byCourse = new Map<string, NewsGroup>();
+    const byCourse = new Map<number, NewsGroup>();
     for (const item of discussionsList.flat()) {
-      if (!byCourse.has(item.course)) {
-        byCourse.set(item.course, {
+      if (!byCourse.has(item.courseId)) {
+        byCourse.set(item.courseId, {
           course: item.course,
           pinned: item.pinned,
           latestMs: 0,
           items: [],
         });
       }
-      const group = byCourse.get(item.course)!;
-      group.items.push(item);
-      if (item.timeMs > group.latestMs) group.latestMs = item.timeMs;
+      const group = byCourse.get(item.courseId)!;
+      if (item.pinned && !group.pinned) {
+        group.pinned = true;
+        group.course = item.course;
+      }
+      const isDuplicate = group.items.some(
+        (existing) => existing.subject === item.subject && existing.timeMs === item.timeMs
+      );
+      if (!isDuplicate) {
+        group.items.push(item);
+        if (item.timeMs > group.latestMs) group.latestMs = item.timeMs;
+      }
     }
 
     const groups = Array.from(byCourse.values());
@@ -254,7 +263,7 @@ export async function fetchNewsAnnouncements(
           let text = "";
           try {
             const raw = await client.fetchAuthenticatedText(ch.fileurl, token);
-            if (raw) text = cleanMoodleText(raw, true);
+            if (raw) text = cleanMoodleText(raw, true, true);
           } catch {
             // CORS o error de xarxa en pluginfile.php
           }

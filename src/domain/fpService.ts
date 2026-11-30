@@ -9,6 +9,7 @@ export interface CurrentModuleStatus {
   name: string;
   grade: number | null;
   source: CurrentModuleGradeSource;
+  newGrades?: Array<{ name: string; grade: string }>;
 }
 
 export interface CycleSummary {
@@ -110,32 +111,49 @@ export function extractCurrentModuleStatus(course: CourseReport): CurrentModuleS
   const isOngoing = hasPendingDirect || (hasPafSlot && !hasPafGrade);
   const directStats = computeDirectNumericStats(course.directItems);
 
+  const newGradesMap = new Map<string, { name: string; grade: string }>();
+  for (const item of [
+    ...course.directItems,
+    ...(course.paf1 ? [course.paf1] : []),
+    ...(course.paf2 ? [course.paf2] : []),
+    ...course.raItems,
+  ]) {
+    if (item.isNew && item.grade && item.grade !== "-") {
+      const key = `${item.name}::${item.grade}`;
+      if (!newGradesMap.has(key)) {
+        newGradesMap.set(key, { name: item.name, grade: item.grade });
+      }
+    }
+  }
+  const newGrades = Array.from(newGradesMap.values());
+  const extra = newGrades.length > 0 ? { newGrades } : {};
+
   const finalItem = course.raItems.find((i) =>
     /^(NOTA[_\s-]*FINAL|Nota final del mòdul)$/i.test(i.name)
   );
   const finalGrade = finalItem ? parseNumericGrade(finalItem.grade) : null;
 
   if (!isOngoing && finalGrade !== null) {
-    return { name: course.name, grade: finalGrade, source: "final" };
+    return { name: course.name, grade: finalGrade, source: "final", ...extra };
   }
 
   // Mentre hi hagi activitats o PAF pendents, usem només la mitjana de les notes ja avaluades
   // perquè Moodle pot calcular NOTA_AC / NOTA_FINAL comptant pendents com a 0.
   if (directStats && directStats.count > 0) {
-    return { name: course.name, grade: directStats.avg, source: "provisional" };
+    return { name: course.name, grade: directStats.avg, source: "provisional", ...extra };
   }
 
   if (finalGrade !== null) {
-    return { name: course.name, grade: finalGrade, source: "final" };
+    return { name: course.name, grade: finalGrade, source: "final", ...extra };
   }
 
   const acItem = course.raItems.find((i) => /^(NOTA[_\s-]*AC|RA[_\s-]*AC)$/i.test(i.name));
   const acGrade = acItem ? parseNumericGrade(acItem.grade) : null;
   if (acGrade !== null) {
-    return { name: course.name, grade: acGrade, source: "provisional" };
+    return { name: course.name, grade: acGrade, source: "provisional", ...extra };
   }
 
-  return { name: course.name, grade: null, source: "pending" };
+  return { name: course.name, grade: null, source: "pending", ...extra };
 }
 
 export function computeCycleSummary(

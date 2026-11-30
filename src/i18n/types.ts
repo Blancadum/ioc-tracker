@@ -26,6 +26,7 @@ export interface TranslationSchema {
   privacy: string;
   statSemesterAvg: string;
   statCycleAvg: string;
+  tabHome: string;
   tabGrades: string;
   tabCycle: string;
   tabTodo: string;
@@ -90,6 +91,7 @@ export interface TranslationSchema {
   cycleColTerm: string;
   cycleColHours: string;
   cycleColGrade: string;
+  cycleColNewGrade: string;
   cycleColSource: string;
   cycleSourceClosed: string;
   cycleSourceFinal: string;
@@ -103,6 +105,8 @@ export interface TranslationSchema {
   errNoToken: string;
   connecting: string;
   foundNew: (n: number, t: string) => string;
+  foundNewNews: (n: number, t: string) => string;
+  foundNewTodos: (n: number, t: string) => string;
   noNew: (t: string) => string;
   cleared: string;
   notifUnsupported: string;
@@ -128,6 +132,21 @@ export interface TranslationSchema {
   tgStep1: string;
   tgStep2: string;
   tgStep3: string;
+  aiSummary: string;
+  aiKeyLabel: string;
+  aiKeyPh: string;
+  aiHint: string;
+  homeRefreshGrades: string;
+  homeRefreshForums: string;
+  homeGenerateAi: string;
+  homeClearBoard: string;
+  homeBoardTitle: string;
+  homeBoardEmpty: string;
+  homeGenerating: string;
+  homeOpenOriginal: string;
+  homeDeleteItem: string;
+  homeProviderAi: string;
+  homeProviderLocal: string;
 }
 
 export type TranslationKey = keyof TranslationSchema;

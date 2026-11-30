@@ -18,13 +18,52 @@ export function cleanMoodleGrade(rawHtml?: string | null): string {
   return text;
 }
 
-export function cleanMoodleText(rawHtml?: string | null, preserveBreaks = false): string {
+export function cleanMoodleText(
+  rawHtml?: string | null,
+  preserveBreaks = false,
+  preserveLinks = false
+): string {
   const s = preserveBreaks
     ? String(rawHtml || "")
         .replace(/<br\s*\/?>/gi, "\n")
         .replace(/<\/(p|div|li|h[1-6]|tr)>/gi, "\n")
     : String(rawHtml || "");
   const doc = new DOMParser().parseFromString(s, "text/html");
+  if (preserveLinks) {
+    doc.body.querySelectorAll("a[href]").forEach((a) => {
+      const rawHref = (a.getAttribute("href") || "").trim();
+      if (!rawHref || rawHref.startsWith("#") || /^javascript:/i.test(rawHref)) return;
+      let href = rawHref;
+      if (href.startsWith("/")) href = `https://ioc.xtec.cat${href}`;
+      else if (!/^https?:\/\//i.test(href)) href = `https://ioc.xtec.cat/campus/${href}`;
+      if (!/^https?:\/\//i.test(href)) return;
+      const label = (a.textContent || "").trim();
+      a.textContent = !label || label === href ? href : `[${label}](${href})`;
+    });
+  }
   const txt = (doc.body.textContent || "").trim();
   return preserveBreaks ? txt.replace(/\n{3,}/g, "\n\n") : txt;
+}
+
+export function getNewsItemAnchor(courseId: number, subject: string, timeMs: number): string {
+  const slug = subject
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 36);
+  return `news-${courseId}-${timeMs || 0}-${slug || "item"}`;
+}
+
+export function formatMessageWithLinks(text: string): string {
+  const escaped = escapeHtml(text);
+  const withMdLinks = escaped.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^\s<)]+)\)/g,
+    '<a href="$2" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: underline;">$1</a>'
+  );
+  return withMdLinks.replace(
+    /(^|[\s(>])(https?:\/\/[^\s<)]+)/g,
+    '$1<a href="$2" target="_blank" rel="noopener noreferrer" style="color: var(--primary); text-decoration: underline;">$2</a>'
+  );
 }

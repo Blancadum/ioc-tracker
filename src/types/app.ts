@@ -1,6 +1,6 @@
 export type Language = "ca" | "es";
 export type Theme = "light" | "dark";
-export type TabId = "grades" | "cycle" | "todo" | "news" | "expedient" | "info" | "settings";
+export type TabId = "home" | "grades" | "cycle" | "todo" | "news" | "expedient" | "info" | "settings";
 export type StatusType = "info" | "success" | "error" | "";
 
 export interface DiscoveredForum {
@@ -72,6 +72,20 @@ export interface ClosedModuleEntry {
   grade: number;
   hours?: number;
   term?: string;
+}
+
+export interface HomeSummaryItem {
+  id: string;
+  course: string;
+  title: string;
+  summary: string;
+  targetAnchor: string;
+}
+
+export interface HomeSummaryBoard {
+  generatedAt: number;
+  provider: "gemini" | "openai" | "local";
+  items: HomeSummaryItem[];
 }
 
 export type GradeCache = Record<string, string>;

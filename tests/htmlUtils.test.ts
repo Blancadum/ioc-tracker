@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanMoodleGrade, cleanMoodleText, escapeHtml } from "../src/domain/htmlUtils";
+import { cleanMoodleGrade, cleanMoodleText, escapeHtml, formatMessageWithLinks } from "../src/domain/htmlUtils";
 
 describe("htmlUtils", () => {
   it("escapes HTML special characters", () => {
@@ -18,5 +18,20 @@ describe("htmlUtils", () => {
   it("cleans Moodle text and optionally preserves line breaks", () => {
     expect(cleanMoodleText("<p>Hola<br>mon</p><p>Adeu</p>", true)).toBe("Hola\nmon\nAdeu");
     expect(cleanMoodleText("<b>EAC1</b>")).toBe("EAC1");
+  });
+
+  it("preserves links when requested and renders them safely", () => {
+    const cleaned = cleanMoodleText(
+      '<p>Consulta <a href="https://ioc.xtec.cat/paf">Horaris PAF</a> i <a href="/mod/page/view.php?id=1">Seus</a></p>',
+      true,
+      true
+    );
+    expect(cleaned).toBe(
+      "Consulta [Horaris PAF](https://ioc.xtec.cat/paf) i [Seus](https://ioc.xtec.cat/mod/page/view.php?id=1)"
+    );
+    const rendered = formatMessageWithLinks(cleaned);
+    expect(rendered).toContain('href="https://ioc.xtec.cat/paf"');
+    expect(rendered).toContain(">Horaris PAF</a>");
+    expect(rendered).toContain('href="https://ioc.xtec.cat/mod/page/view.php?id=1"');
   });
 });

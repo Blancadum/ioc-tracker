@@ -17,6 +17,9 @@
   --danger-bg: #fee2e2;
   --ra-accent: #4338ca;
   --ra-bg: #eef2ff;
+  --new-grade: #c026d3;
+  --new-grade-bg: #fae8ff;
+  --new-grade-border: #e879f9;
   --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
 }
 
@@ -39,5 +42,8 @@
   --danger-bg: #450a0a;
   --ra-accent: #a5b4fc;
   --ra-bg: #1e1b4b;
+  --new-grade: #f0abfc;
+  --new-grade-bg: #4a044e;
+  --new-grade-border: #c026d3;
   --shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
 }
