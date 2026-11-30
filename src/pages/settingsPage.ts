@@ -7,6 +7,7 @@ import { initAppShell } from "../components/layout";
 import { STORAGE_KEYS } from "../config/constants";
 import { discoverCatalog } from "../domain/campusService";
 import { translate } from "../i18n";
+import { fetchAccountMe, saveAccountProfile } from "../services/accountClient";
 import { requestNotificationPermission } from "../services/notifications";
 import {
   clearSessionSnapshot,
@@ -16,9 +17,10 @@ import {
   setSessionMoodleToken,
 } from "../services/sessionCache";
 import { storageService } from "../services/storage";
-import { sendTelegramMessage } from "../services/telegram";
+import { detectTelegramChatId, sendTelegramMessage } from "../services/telegram";
 import type { DiscoveredForum, Language } from "../types/app";
 import type { MoodleCourse } from "../types/moodle";
+import { attachPasswordToggle } from "../ui/passwordToggle";
 import { renderSelectorLists } from "../ui/selectorRenderer";
 
 const tokenInput = document.getElementById("tokenInput") as HTMLInputElement;
@@ -32,6 +34,12 @@ const selectAllCourses = document.getElementById("selectAllCourses") as HTMLInpu
 const selectAllForums = document.getElementById("selectAllForums") as HTMLInputElement;
 const tgBotInput = document.getElementById("tgBotInput") as HTMLInputElement;
 const tgChatInput = document.getElementById("tgChatInput") as HTMLInputElement;
+const tgServerEnableBtn = document.getElementById("tgServerEnableBtn") as HTMLButtonElement | null;
+const tgServerDisableBtn = document.getElementById("tgServerDisableBtn") as HTMLButtonElement | null;
+const tgServerStatus = document.getElementById("tgServerStatus") as HTMLParagraphElement | null;
+
+attachPasswordToggle(tokenInput);
+attachPasswordToggle(tgBotInput);
 const tgOptGrades = document.getElementById("tgOptGrades") as HTMLInputElement;
 const tgOptNews = document.getElementById("tgOptNews") as HTMLInputElement;
 const tgOptTodo = document.getElementById("tgOptTodo") as HTMLInputElement;
@@ -152,19 +160,192 @@ tgChatInput.addEventListener("input", () => {
 tgTestBtn.addEventListener("click", async () => {
   const lang = shell.getLang();
   const bot = tgBotInput.value.trim();
-  const chat = tgChatInput.value.trim();
-  if (!bot || !chat) {
+  let chat = tgChatInput.value.trim();
+  if (!bot) {
     shell.setStatus(translate(lang, "tgMissing"), "error");
     return;
   }
   tgTestBtn.disabled = true;
   try {
+    if (!chat) {
+      const detected = await detectTelegramChatId(bot);
+      if (!detected) {
+        shell.setStatus(translate(lang, "tgChatAutoMissing"), "error");
+        return;
+      }
+      chat = detected;
+      tgChatInput.value = chat;
+      storageService.setString(STORAGE_KEYS.TELEGRAM_CHAT, chat);
+    }
     await sendTelegramMessage(bot, chat, translate(lang, "tgTestMsg"));
     shell.setStatus(translate(lang, "tgTestOk"), "success");
   } catch (err) {
-    shell.setStatus(`Error: ${err instanceof Error ? err.message : String(err)}`, "error");
+    const msg = err instanceof Error ? err.message : String(err);
+    const hint = /chat not found/i.test(msg) ? ` — ${translate(lang, "tgChatAutoMissing")}` : "";
+    shell.setStatus(`Error: ${msg}${hint}`, "error");
   } finally {
     tgTestBtn.disabled = false;
+  }
+});
+
+const WORKER_SUB_KEY = "ioc_tracker_worker_sub_v1";
+
+interface WorkerSubLocal {
+  userid: string;
+  manageToken: string;
+}
+
+function getLocalWorkerSub(): WorkerSubLocal | null {
+  try {
+    const raw = localStorage.getItem(WORKER_SUB_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as WorkerSubLocal;
+    return parsed?.userid && parsed?.manageToken ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+async function refreshWorkerServerStatus(): Promise<void> {
+  if (!tgServerStatus || !tgServerDisableBtn) return;
+  const me = await fetchAccountMe();
+  if (me.authenticated && me.user && me.profile) {
+    if (me.profile.moodleToken && !tokenInput.value.trim()) {
+      tokenInput.value = me.profile.moodleToken;
+      setSessionMoodleToken(me.profile.moodleToken);
+    }
+    if (me.profile.tgChatId && !tgChatInput.value.trim()) {
+      tgChatInput.value = me.profile.tgChatId;
+    }
+    if (me.profile.hasTgBotToken && !tgBotInput.value.trim()) {
+      tgBotInput.placeholder = "•••••••• (guardado en tu cuenta)";
+    }
+    if (me.profile.watcherActive) {
+      const when = me.profile.lastCheckedAt ? new Date(me.profile.lastCheckedAt).toLocaleString() : "pendiente";
+      tgServerStatus.textContent = `✅ Cuenta @${me.user.username} · Vigilancia 24/7 activa (cada ${me.profile.pollIntervalMin} min) · Última revisión: ${when}${me.profile.lastError ? ` · ⚠️ ${me.profile.lastError}` : ""}`;
+      tgServerDisableBtn.style.display = "inline-flex";
+    } else {
+      tgServerStatus.textContent = `👤 Cuenta @${me.user.username} conectada · Pulsa "Activar 24/7 en servidor" para guardar tus tokens en tu cuenta.`;
+      tgServerDisableBtn.style.display = "none";
+    }
+    return;
+  }
+
+  const sub = getLocalWorkerSub();
+  if (!sub) {
+    tgServerStatus.textContent = "Alertas 24/7 en servidor: desactivadas (inicia sesión arriba o activa para este navegador).";
+    tgServerDisableBtn.style.display = "none";
+    return;
+  }
+  try {
+    const res = await fetch(`/api/worker/status?userid=${encodeURIComponent(sub.userid)}&manageToken=${encodeURIComponent(sub.manageToken)}`);
+    if (!res.ok) {
+      tgServerStatus.textContent = "Alertas 24/7 en servidor: no activas.";
+      tgServerDisableBtn.style.display = "none";
+      return;
+    }
+    const data = (await res.json()) as { active?: boolean; pollIntervalMin?: number; lastCheckedAt?: number; lastError?: string | null };
+    if (data.active) {
+      const when = data.lastCheckedAt ? new Date(data.lastCheckedAt).toLocaleString() : "pendiente";
+      tgServerStatus.textContent = `✅ Vigilancia 24/7 activa (cada ${data.pollIntervalMin || 15} min) · Última revisión: ${when}${data.lastError ? ` · ⚠️ ${data.lastError}` : ""}`;
+      tgServerDisableBtn.style.display = "inline-flex";
+    } else {
+      tgServerStatus.textContent = "Alertas 24/7 en servidor: desactivadas.";
+      tgServerDisableBtn.style.display = "none";
+    }
+  } catch {
+    tgServerStatus.textContent = "";
+    tgServerDisableBtn.style.display = "none";
+  }
+}
+
+void refreshWorkerServerStatus();
+
+tgServerEnableBtn?.addEventListener("click", async () => {
+  const moodleToken = tokenInput.value.trim() || getActiveMoodleToken() || "";
+  const tgBotToken = tgBotInput.value.trim();
+  let tgChatId = tgChatInput.value.trim();
+  tgServerEnableBtn.disabled = true;
+  try {
+    const me = await fetchAccountMe();
+    if (!tgChatId && tgBotToken) {
+      const detected = await detectTelegramChatId(tgBotToken);
+      if (detected) {
+        tgChatId = detected;
+        tgChatInput.value = tgChatId;
+        storageService.setString(STORAGE_KEYS.TELEGRAM_CHAT, tgChatId);
+      }
+    }
+
+    if (me.authenticated && me.user) {
+      await saveAccountProfile({
+        moodleToken: moodleToken || undefined,
+        tgBotToken: tgBotToken || undefined,
+        tgChatId: tgChatId || undefined,
+        watcherActive: true,
+        pollIntervalMin: 15,
+      });
+      if (moodleToken) setSessionMoodleToken(moodleToken);
+      shell.setStatus("✅ Guardado en tu cuenta y vigilancia 24/7 activada.", "success");
+      await refreshWorkerServerStatus();
+      return;
+    }
+
+    if (!moodleToken) {
+      shell.setStatus("Introduce primero tu token de Moodle arriba.", "error");
+      return;
+    }
+    if (!tgBotToken) {
+      shell.setStatus("Introduce primero el token de tu bot de Telegram (@BotFather).", "error");
+      return;
+    }
+    if (!tgChatId) {
+      shell.setStatus("Envía /start a tu bot en Telegram primero para detectar tu Chat ID.", "error");
+      return;
+    }
+    const res = await fetch("/api/worker/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ moodleToken, tgBotToken, tgChatId, pollIntervalMin: 15 }),
+    });
+    const data = (await res.json()) as { ok?: boolean; moodleUserId?: string; manageToken?: string; error?: string };
+    if (!res.ok || !data.ok || !data.moodleUserId || !data.manageToken) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    localStorage.setItem(WORKER_SUB_KEY, JSON.stringify({ userid: data.moodleUserId, manageToken: data.manageToken }));
+    shell.setStatus("✅ Alertas 24/7 activadas en el servidor. Revisa tu Telegram.", "success");
+    await refreshWorkerServerStatus();
+  } catch (err) {
+    shell.setStatus(`Error activando 24/7: ${err instanceof Error ? err.message : String(err)}`, "error");
+  } finally {
+    tgServerEnableBtn.disabled = false;
+  }
+});
+
+tgServerDisableBtn?.addEventListener("click", async () => {
+  tgServerDisableBtn.disabled = true;
+  try {
+    const me = await fetchAccountMe();
+    if (me.authenticated && me.user) {
+      await saveAccountProfile({ watcherActive: false });
+      shell.setStatus("Vigilancia 24/7 pausada en tu cuenta.", "info");
+      await refreshWorkerServerStatus();
+      return;
+    }
+    const sub = getLocalWorkerSub();
+    if (!sub) return;
+    await fetch("/api/worker/subscribe", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(sub),
+    });
+    localStorage.removeItem(WORKER_SUB_KEY);
+    shell.setStatus("Vigilancia 24/7 desactivada en el servidor.", "info");
+    await refreshWorkerServerStatus();
+  } catch (err) {
+    shell.setStatus(`Error desactivando 24/7: ${err instanceof Error ? err.message : String(err)}`, "error");
+  } finally {
+    tgServerDisableBtn.disabled = false;
   }
 });
 

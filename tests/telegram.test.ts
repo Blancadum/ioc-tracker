@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { sendTelegramMessage } from "../src/services/telegram";
+import { detectTelegramChatId, sendTelegramMessage } from "../src/services/telegram";
 
 describe("sendTelegramMessage", () => {
   it("posts JSON payload to Telegram sendMessage API", async () => {
@@ -28,5 +28,18 @@ describe("sendTelegramMessage", () => {
     await expect(sendTelegramMessage("bad", "999", "test", failFetch)).rejects.toThrow(
       "Unauthorized"
     );
+  });
+
+  it("detects latest chat id from getUpdates", async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        ok: true,
+        result: [{ message: { chat: { id: 555123 } } }],
+      }),
+    }) as unknown as typeof fetch;
+
+    const chatId = await detectTelegramChatId("123:ABC", mockFetch);
+    expect(chatId).toBe("555123");
   });
 });

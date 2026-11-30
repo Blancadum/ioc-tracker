@@ -1,4 +1,5 @@
 import { STORAGE_KEYS } from "../config/constants";
+import { diffNewsItems, diffUrgentTodos } from "../domain/alertDiff";
 import { discoverCatalog, syncCampusData } from "../domain/campusService";
 import { translate } from "../i18n";
 import { sendBrowserNotification } from "./notifications";
@@ -118,25 +119,41 @@ export async function refreshFromCampus(options: {
   };
   saveSessionSnapshot(snapshot);
 
+  const prevNewsIds = storageService.getJson<string[]>(STORAGE_KEYS.NEWS_CACHE, []);
+  const newsDiff = diffNewsItems(result.news, prevNewsIds);
+  storageService.setJson(STORAGE_KEYS.NEWS_CACHE, newsDiff.nextSeenIds);
+
+  const prevTodoIds = storageService.getJson<string[]>(STORAGE_KEYS.TODO_NOTIFIED_CACHE, []);
+  const todoDiff = diffUrgentTodos(result.todos, prevTodoIds);
+  storageService.setJson(STORAGE_KEYS.TODO_NOTIFIED_CACHE, todoDiff.nextNotifiedIds);
+
   if (result.newCount > 0) {
     sendBrowserNotification(
       translate(options.lang, "notifTitle"),
       result.newAlerts.slice(0, 3).join("\n")
     );
-    const tgBot = storageService.getString(STORAGE_KEYS.TELEGRAM_BOT)?.trim() || "";
-    const tgChat = storageService.getString(STORAGE_KEYS.TELEGRAM_CHAT)?.trim() || "";
+  }
+
+  const tgBot = storageService.getString(STORAGE_KEYS.TELEGRAM_BOT)?.trim() || "";
+  const tgChat = storageService.getString(STORAGE_KEYS.TELEGRAM_CHAT)?.trim() || "";
+  if (tgBot && tgChat) {
     const tgPrefs = storageService.getJson(STORAGE_KEYS.TG_PREFS, {
       grades: true,
       news: true,
       todo: true,
     });
-    if (tgBot && tgChat && tgPrefs.grades) {
-      const alertSummary = result.newAlerts.slice(0, 5).join("\n");
-      void sendTelegramMessage(
-        tgBot,
-        tgChat,
-        `🔔 ${translate(options.lang, "notifTitle")}:\n${alertSummary}`
-      ).catch(() => {});
+    const sections: string[] = [];
+    if (tgPrefs.grades && result.newCount > 0) {
+      sections.push(`🔔 ${translate(options.lang, "notifTitle")}:\n${result.newAlerts.slice(0, 5).join("\n")}`);
+    }
+    if (tgPrefs.news && newsDiff.newAlerts.length > 0) {
+      sections.push(`📢 ${translate(options.lang, "tgOptNews")}:\n${newsDiff.newAlerts.slice(0, 5).join("\n")}`);
+    }
+    if (tgPrefs.todo && todoDiff.urgentAlerts.length > 0) {
+      sections.push(`⏰ ${translate(options.lang, "tgOptTodo")}:\n${todoDiff.urgentAlerts.slice(0, 5).join("\n")}`);
+    }
+    if (sections.length > 0) {
+      void sendTelegramMessage(tgBot, tgChat, sections.join("\n\n")).catch(() => {});
     }
   }
 

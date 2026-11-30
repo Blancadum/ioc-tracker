@@ -6,8 +6,10 @@
   "description": "IOC Tracker · Expedient i Notes del Campus IOC",
   "scripts": {
     "dev": "vite",
+    "dev:full": "npm run worker & npx vite",
     "build": "tsc --noEmit && vite build",
     "build:ext": "tsc --noEmit && vite build --mode extension",
+    "worker": "mkdir -p .worker-data && npx esbuild worker/index.ts --bundle --platform=node --format=esm --external:jsdom --external:nodemailer --outfile=.worker-data/worker.mjs && DATA_DIR=.worker-data node --env-file-if-exists=.env --env-file-if-exists=.env.local .worker-data/worker.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -18,5 +20,8 @@
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
     "vitest": "^3.1.4"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.2"
   }
 }

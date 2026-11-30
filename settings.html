@@ -20,7 +20,7 @@
       <div class="form-grid">
         <div>
           <label for="tokenInput" data-i18n="tokenLabel"></label>
-          <input id="tokenInput" type="password" autocomplete="off" />
+          <input id="tokenInput" name="moodle_wstoken" type="password" autocomplete="new-password" data-lpignore="true" />
         </div>
         <button id="checkBtn" class="btn-primary" data-i18n="checkBtn"></button>
       </div>
@@ -65,7 +65,7 @@
         <div class="form-grid" style="margin-top: 0.75rem;">
           <div>
             <label for="tgBotInput" data-i18n="tgBotLabel"></label>
-            <input id="tgBotInput" type="password" autocomplete="off" />
+            <input id="tgBotInput" name="telegram_bot_token" type="password" autocomplete="new-password" data-lpignore="true" />
           </div>
           <div>
             <label for="tgChatInput" data-i18n="tgChatLabel"></label>
@@ -86,7 +86,10 @@
             <span data-i18n="tgOptTodo"></span>
           </label>
           <button id="tgTestBtn" class="btn-secondary" type="button" data-i18n="tgTestBtn"></button>
+          <button id="tgServerEnableBtn" class="btn-primary" type="button">☁️ Activar 24/7 en servidor</button>
+          <button id="tgServerDisableBtn" class="btn-danger" type="button" style="display: none;">⏹️ Desactivar 24/7</button>
         </div>
+        <p id="tgServerStatus" style="margin: 0.55rem 0 0; font-size: 0.88rem; color: var(--text-muted);"></p>
         <ol>
           <li data-i18n-html="tgStep1"></li>
           <li data-i18n-html="tgStep2"></li>

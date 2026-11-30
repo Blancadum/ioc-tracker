@@ -119,6 +119,7 @@ export interface TranslationSchema {
   tgTestMsg: string;
   tgTestOk: string;
   tgMissing: string;
+  tgChatAutoMissing: string;
   tgOptGrades: string;
   tgOptNews: string;
   tgOptTodo: string;

@@ -19,6 +19,22 @@ export default defineConfig(({ mode }) => {
     base: "./",
     publicDir: isExtension ? "extension" : "public",
     plugins: [stripWebPwaLinksForExtension(isExtension)],
+    server: {
+      proxy: {
+        "/api/worker": {
+          target: "http://127.0.0.1:8095",
+          changeOrigin: true,
+        },
+      },
+    },
+    preview: {
+      proxy: {
+        "/api/worker": {
+          target: "http://127.0.0.1:8095",
+          changeOrigin: true,
+        },
+      },
+    },
     build: {
       outDir: isExtension ? "dist-extension" : "dist",
       sourcemap: false,

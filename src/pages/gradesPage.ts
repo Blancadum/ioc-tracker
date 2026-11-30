@@ -13,12 +13,17 @@ import { renderCourses } from "../ui/gradesRenderer";
 const filterInput = document.getElementById("filterInput") as HTMLInputElement;
 const onlyGradedCheck = document.getElementById("onlyGradedCheck") as HTMLInputElement;
 const coursesContainer = document.getElementById("coursesContainer") as HTMLDivElement;
+const syncNowBtn = document.getElementById("syncNowBtn") as HTMLButtonElement | null;
 
 let currentCourses: CourseReport[] = [];
 let currentStudent = "IOC";
 
 function render(lang: Language, isLoading = false): void {
   filterInput.placeholder = translate(lang, "filterPh");
+  if (syncNowBtn) {
+    syncNowBtn.textContent = lang === "es" ? "🔄 Sincronizar" : "🔄 Sincronitzar";
+    syncNowBtn.disabled = isLoading;
+  }
   if (currentCourses.length > 0) {
     renderCourses(coursesContainer, currentCourses, {
       query: filterInput.value,
@@ -85,12 +90,28 @@ document.getElementById("saveExpedientBtn")?.addEventListener("click", () => {
   shell.setStatus(translate(lang, "expSaved"), "success");
 });
 
+syncNowBtn?.addEventListener("click", () => {
+  void sync();
+});
+
 const cached = getSessionSnapshot();
 if (cached) {
   currentCourses = cached.courses;
   currentStudent = cached.userInfo?.fullname || "IOC";
   shell.updateStats(currentCourses);
-  render(shell.getLang());
-} else {
+  const lang = shell.getLang();
+  render(lang);
+  const cachedTime = new Date(cached.updatedAt).toLocaleTimeString(lang === "ca" ? "ca-ES" : "es-ES", {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  shell.setStatus(
+    cached.newCount > 0 ? translate(lang, "foundNew")(cached.newCount, cachedTime) : translate(lang, "noNew")(cachedTime),
+    cached.newCount > 0 ? "success" : "info"
+  );
+  if (getActiveMoodleToken()) {
+    void sync();
+  }
+} else if (getActiveMoodleToken()) {
   void sync();
 }

@@ -32,6 +32,7 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
 
   if (lang === "ca") {
     container.innerHTML = `
+      <h2 style="margin-top: 0;">📖 Tutorial pas a pas</h2>
       <p>Aplicació web 100% client per consultar qualificacions del Campus IOC (notes directes, mitjanes RA/AC, PAF 1/2), lliuraments pendents (To-Do), avisos importants i calcular la mitjana del teu cicle.</p>
       <p style="font-size: 0.9rem; color: var(--muted);">
         <strong>Privacitat:</strong> el teu token de Moodle es desa únicament al <code>localStorage</code> del teu navegador i només s'envia al servidor oficial del Campus IOC.
@@ -168,6 +169,7 @@ export function renderInfoModalBody(container: HTMLElement, lang: Language): voi
   }
 
   container.innerHTML = `
+    <h2 style="margin-top: 0;">📖 Tutorial paso a paso</h2>
     <p>Aplicación web 100% cliente para consultar calificaciones del Campus IOC (notas directas, medias RA/AC, PAF 1/2), entregas pendientes (To-Do), avisos importantes y calcular la media de tu ciclo.</p>
     <p style="font-size: 0.9rem; color: var(--muted);">
       <strong>Privacidad:</strong> tu token de Moodle se guarda únicamente en el <code>localStorage</code> de tu navegador y solo se envía al servidor oficial del Campus IOC.
