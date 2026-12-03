@@ -1,0 +1,14 @@
+services:
+  ioc-tracker-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    image: ioc-tracker-worker:latest
+    container_name: ioc-tracker-worker
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8095:8095"
+    env_file:
+      - .env
+    volumes:
+      - ./data:/data

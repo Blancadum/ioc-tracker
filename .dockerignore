@@ -1,0 +1,5 @@
+data
+.worker-data
+node_modules
+.env
+dist

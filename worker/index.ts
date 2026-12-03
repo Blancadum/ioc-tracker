@@ -326,7 +326,7 @@ async function replyWithDynamicAi(
     }
 
     const histKey = `${kind}:${chatId}`;
-    const history = tgChatHistory.get(histKey) || [];
+    const history = loadTgChatHistory(histKey);
     const roleDesc =
       kind === "tablon"
         ? "Eres @Tablon_bot, el asistente cercano y práctico de avisos, tablones, foros y entregas del Campus IOC."
@@ -370,7 +370,7 @@ async function replyWithDynamicAi(
     if (!reply) return null;
 
     const nextHist = [...history, `Usuario: ${userMessage}`, `Bot: ${reply.slice(0, 400)}`].slice(-6);
-    tgChatHistory.set(histKey, nextHist);
+    saveTgChatHistory(histKey, nextHist);
     return reply;
   } catch (err) {
     console.warn("[tg-ai] Error consultando IA interna:", err instanceof Error ? err.message : String(err));
@@ -941,7 +941,47 @@ db.exec(`
     manage_token_hash TEXT NOT NULL,
     created_at INTEGER NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS tg_chat_history (
+    chat_key TEXT PRIMARY KEY,
+    history_json TEXT NOT NULL DEFAULT '[]',
+    updated_at INTEGER NOT NULL
+  );
 `);
+
+function loadTgChatHistory(chatKey: string): string[] {
+  const mem = tgChatHistory.get(chatKey);
+  if (mem) return mem;
+  try {
+    const row = db
+      .prepare("SELECT history_json FROM tg_chat_history WHERE chat_key = ?")
+      .get(chatKey) as { history_json?: string } | undefined;
+    if (row?.history_json) {
+      const parsed = JSON.parse(row.history_json);
+      if (Array.isArray(parsed)) {
+        const list = parsed.map((x) => String(x)).slice(-6);
+        tgChatHistory.set(chatKey, list);
+        return list;
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return [];
+}
+
+function saveTgChatHistory(chatKey: string, history: string[]): void {
+  tgChatHistory.set(chatKey, history);
+  try {
+    db.prepare(
+      `INSERT INTO tg_chat_history (chat_key, history_json, updated_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(chat_key) DO UPDATE SET history_json = excluded.history_json, updated_at = excluded.updated_at`
+    ).run(chatKey, JSON.stringify(history), Date.now());
+  } catch {
+    // ignore
+  }
+}
 
 interface UserRow {
   id: string;
@@ -1100,6 +1140,7 @@ async function checkTarget(opts: {
   tgChatId: string;
   initialized: number;
   stateJson: string;
+  prevError?: string | null;
   onSuccess: (nextStateJson: string, initialized: number, now: number) => void;
   onSyncBridge?: (result: Awaited<ReturnType<typeof syncCampusData>>) => Promise<void>;
   onError: (msg: string, now: number) => void;
@@ -1176,6 +1217,24 @@ async function checkTarget(opts: {
     const msg = err instanceof Error ? err.message : String(err);
     opts.onError(msg.slice(0, 240), now);
     console.warn(`[poll] Error en ${opts.label}:`, msg);
+    const isTokenErr = /invalidtoken|token.*expir|accessexception|401|no autoriz/i.test(msg);
+    const wasTokenErr = opts.prevError ? /invalidtoken|token.*expir|accessexception|401|no autoriz/i.test(opts.prevError) : false;
+    if (isTokenErr && !wasTokenErr && opts.tgChatId) {
+      try {
+        const notifyTok = decryptSecret(opts.tgBotTokenEnc) || (opts.tgTablonBotTokenEnc ? decryptSecret(opts.tgTablonBotTokenEnc) : "");
+        if (notifyTok) {
+          await sendTelegramMessage(
+            notifyTok,
+            opts.tgChatId,
+            "⚠️ <b>Tu token de Moodle IOC ha caducado o no es válido.</b>\nEntra en IOC Tracker (<code>ioc.82.70.94.32.sslip.io</code>) → Ajustes para pegarlo de nuevo.",
+            fetch,
+            "HTML"
+          );
+        }
+      } catch {
+        // ignore notification errors
+      }
+    }
   }
 }
 
@@ -1213,6 +1272,7 @@ async function pollDueSubscriptions(): Promise<void> {
           tgChatId: prof.tg_chat_id,
           initialized: prof.initialized,
           stateJson: prof.state_json,
+          prevError: prof.last_error,
           onSuccess: (nextStateJson, initialized, ts) => {
             db.prepare(
               "UPDATE user_profiles SET initialized = ?, state_json = ?, last_checked_at = ?, last_error = NULL WHERE user_id = ?"
