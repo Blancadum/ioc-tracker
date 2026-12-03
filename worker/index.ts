@@ -295,13 +295,13 @@ async function replyWithDynamicAi(
       const flatNews = data.news
         .flatMap((g) => g.items.map((it) => ({ ...it, group: g.course })))
         .sort((a, b) => b.timeMs - a.timeMs)
-        .slice(0, 12);
+        .slice(0, 8);
       ctxLines.push("\nÚLTIMOS AVISOS Y MENSAJES DE TABLONES/FOROS:");
       if (flatNews.length === 0) {
         ctxLines.push("- No hay avisos recientes.");
       } else {
         for (const it of flatNews) {
-          const snippet = String(it.message || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 350);
+          const snippet = String(it.message || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 220);
           ctxLines.push(
             `- [${abbreviateCourseName(it.group)}] (${fmtDate(it.timeMs)}) ${it.forum}: "${it.subject}" por ${it.author || "profesor"} -> ${snippet}`
           );
@@ -352,7 +352,7 @@ async function replyWithDynamicAi(
         "X-Bridge-Secret": MICAMPUS_BRIDGE_SECRET,
       },
       body: JSON.stringify({ prompt }),
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(45000),
     });
     if (!res.ok) return null;
     const json = (await res.json()) as { reply?: string };
