@@ -381,7 +381,34 @@ async function handleTelegramUpdate(
   const target = findTgTarget(kind, secret, chatId);
   if (!target) return;
 
-  const cmd = rawText.split(/\s+/)[0].split("@")[0].toLowerCase();
+  const rawCmd = rawText.split(/\s+/)[0].split("@")[0].toLowerCase();
+  const normText = rawText
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+  let cmd = rawCmd;
+  if (!rawText.startsWith("/")) {
+    if (/\b(estado|vigilante|ultima revision|ultima comprobacion|estas activo)\b/.test(normText)) {
+      cmd = "/estado";
+    } else if (kind === "grades") {
+      if (/\b(actualiz\w*|forzar|comprueba|comprobar|refresca\w*|sincroniza\w*|busca\w*)\b/.test(normText)) {
+        cmd = "/forzar";
+      } else if (/\b(media|promedio)\b/.test(normText) && !/\b(como|explica|por que|calcula)\b/.test(normText)) {
+        cmd = "/media";
+      } else if (/^(notas|mis notas|dime (mis |las )?notas|ver (mis |las )?notas|ensename (las )?notas)$/.test(normText)) {
+        cmd = "/notas";
+      }
+    } else {
+      if (/^(avisos|ultimos avisos|dime (los )?avisos|ver (los )?avisos|tablon|tablones|novedades)$/.test(normText)) {
+        cmd = "/avisos";
+      } else if (/^(todo|entregas|proximas entregas|dime (las )?entregas|que entregas tengo|deberes)$/.test(normText)) {
+        cmd = "/todo";
+      } else if (/^(resumen|resumeme|resumen (de )?(tablones|foros|avisos))$/.test(normText)) {
+        cmd = "/resumen";
+      }
+    }
+  }
   const formatReply = (s: string) => (s.length > 3900 ? `${s.slice(0, 3897)}...` : s);
   const formatTelegramBody = (raw: string, maxLen: number) => {
     const trimmed = raw.replace(/\n{3,}/g, "\n\n").trim();
