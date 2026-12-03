@@ -139,25 +139,47 @@ export async function refreshFromCampus(options: {
   }
 
   const tgBot = storageService.getString(STORAGE_KEYS.TELEGRAM_BOT)?.trim() || "";
+  const tgTablonBot = storageService.getString(STORAGE_KEYS.TELEGRAM_TABLON_BOT)?.trim() || "";
   const tgChat = storageService.getString(STORAGE_KEYS.TELEGRAM_CHAT)?.trim() || "";
-  if (tgBot && tgChat) {
+
+  // Sincroniza en segundo plano el token de Moodle y los bots con micampus-java-blanca (8090) y MiCampus Node (3001)
+  const syncBody = JSON.stringify({
+    moodleToken: token,
+    botTokens: [tgBot, tgTablonBot].filter(Boolean),
+    chatId: tgChat || undefined,
+  });
+  for (const url of [
+    "http://localhost:8090/api/ioc/orchestrator-sync",
+    "http://localhost:3001/api/orchestrator/sync-config",
+  ]) {
+    void fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: syncBody,
+    }).catch(() => {});
+  }
+
+  if (tgChat && (tgBot || tgTablonBot)) {
     const tgPrefs = storageService.getJson(STORAGE_KEYS.TG_PREFS, {
       grades: true,
       news: true,
       todo: true,
     });
-    const sections: string[] = [];
-    if (tgPrefs.grades && result.newCount > 0) {
-      sections.push(`🔔 ${translate(options.lang, "notifTitle")}:\n${result.newAlerts.slice(0, 5).join("\n")}`);
+    if (tgBot && tgPrefs.grades && result.newCount > 0) {
+      const msg = `🔔 ${translate(options.lang, "notifTitle")}:\n${result.newAlerts.slice(0, 5).join("\n")}`;
+      void sendTelegramMessage(tgBot, tgChat, msg).catch(() => {});
     }
-    if (tgPrefs.news && newsDiff.newAlerts.length > 0) {
-      sections.push(`📢 ${translate(options.lang, "tgOptNews")}:\n${newsDiff.newAlerts.slice(0, 5).join("\n")}`);
-    }
-    if (tgPrefs.todo && todoDiff.urgentAlerts.length > 0) {
-      sections.push(`⏰ ${translate(options.lang, "tgOptTodo")}:\n${todoDiff.urgentAlerts.slice(0, 5).join("\n")}`);
-    }
-    if (sections.length > 0) {
-      void sendTelegramMessage(tgBot, tgChat, sections.join("\n\n")).catch(() => {});
+    if (tgTablonBot) {
+      const tablonSections: string[] = [];
+      if (tgPrefs.news && newsDiff.newAlerts.length > 0) {
+        tablonSections.push(`📢 ${translate(options.lang, "tgOptNews")}:\n${newsDiff.newAlerts.slice(0, 5).join("\n")}`);
+      }
+      if (tgPrefs.todo && todoDiff.urgentAlerts.length > 0) {
+        tablonSections.push(`⏰ ${translate(options.lang, "tgOptTodo")}:\n${todoDiff.urgentAlerts.slice(0, 5).join("\n")}`);
+      }
+      if (tablonSections.length > 0) {
+        void sendTelegramMessage(tgTablonBot, tgChat, tablonSections.join("\n\n")).catch(() => {});
+      }
     }
   }
 

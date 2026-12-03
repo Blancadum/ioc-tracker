@@ -33,6 +33,7 @@ const forumsCheckList = document.getElementById("forumsCheckList") as HTMLDivEle
 const selectAllCourses = document.getElementById("selectAllCourses") as HTMLInputElement;
 const selectAllForums = document.getElementById("selectAllForums") as HTMLInputElement;
 const tgBotInput = document.getElementById("tgBotInput") as HTMLInputElement;
+const tgTablonBotInput = document.getElementById("tgTablonBotInput") as HTMLInputElement | null;
 const tgChatInput = document.getElementById("tgChatInput") as HTMLInputElement;
 const aiKeyInput = document.getElementById("aiKeyInput") as HTMLInputElement | null;
 const tgServerEnableBtn = document.getElementById("tgServerEnableBtn") as HTMLButtonElement | null;
@@ -41,6 +42,7 @@ const tgServerStatus = document.getElementById("tgServerStatus") as HTMLParagrap
 
 attachPasswordToggle(tokenInput);
 attachPasswordToggle(tgBotInput);
+if (tgTablonBotInput) attachPasswordToggle(tgTablonBotInput);
 if (aiKeyInput) attachPasswordToggle(aiKeyInput);
 const tgOptGrades = document.getElementById("tgOptGrades") as HTMLInputElement;
 const tgOptNews = document.getElementById("tgOptNews") as HTMLInputElement;
@@ -159,6 +161,11 @@ tgChatInput.addEventListener("input", () => {
   if (v) storageService.setString(STORAGE_KEYS.TELEGRAM_CHAT, v);
   else storageService.remove(STORAGE_KEYS.TELEGRAM_CHAT);
 });
+tgTablonBotInput?.addEventListener("input", () => {
+  const v = tgTablonBotInput.value.trim();
+  if (v) storageService.setString(STORAGE_KEYS.TELEGRAM_TABLON_BOT, v);
+  else storageService.remove(STORAGE_KEYS.TELEGRAM_TABLON_BOT);
+});
 aiKeyInput?.addEventListener("input", () => {
   const v = aiKeyInput.value.trim();
   if (v) storageService.setString(STORAGE_KEYS.AI_API_KEY, v);
@@ -168,15 +175,16 @@ aiKeyInput?.addEventListener("input", () => {
 tgTestBtn.addEventListener("click", async () => {
   const lang = shell.getLang();
   const bot = tgBotInput.value.trim();
+  const tablonBot = tgTablonBotInput?.value.trim() || "";
   let chat = tgChatInput.value.trim();
-  if (!bot) {
+  if (!bot && !tablonBot) {
     shell.setStatus(translate(lang, "tgMissing"), "error");
     return;
   }
   tgTestBtn.disabled = true;
   try {
     if (!chat) {
-      const detected = await detectTelegramChatId(bot);
+      const detected = await detectTelegramChatId(bot || tablonBot);
       if (!detected) {
         shell.setStatus(translate(lang, "tgChatAutoMissing"), "error");
         return;
@@ -185,7 +193,12 @@ tgTestBtn.addEventListener("click", async () => {
       tgChatInput.value = chat;
       storageService.setString(STORAGE_KEYS.TELEGRAM_CHAT, chat);
     }
-    await sendTelegramMessage(bot, chat, translate(lang, "tgTestMsg"));
+    if (bot) {
+      await sendTelegramMessage(bot, chat, `${translate(lang, "tgTestMsg")} (Notas)`);
+    }
+    if (tablonBot) {
+      await sendTelegramMessage(tablonBot, chat, `${translate(lang, "tgTestMsg")} (Tablón / Foros / Urgentes)`);
+    }
     shell.setStatus(translate(lang, "tgTestOk"), "success");
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -227,6 +240,9 @@ async function refreshWorkerServerStatus(): Promise<void> {
     }
     if (me.profile.hasTgBotToken && !tgBotInput.value.trim()) {
       tgBotInput.placeholder = "•••••••• (guardado en tu cuenta)";
+    }
+    if (tgTablonBotInput && me.profile.hasTgTablonBotToken && !tgTablonBotInput.value.trim()) {
+      tgTablonBotInput.placeholder = "•••••••• (bot de tablón guardado)";
     }
     if (me.profile.watcherActive) {
       const when = me.profile.lastCheckedAt ? new Date(me.profile.lastCheckedAt).toLocaleString() : "pendiente";
@@ -289,9 +305,10 @@ tgServerEnableBtn?.addEventListener("click", async () => {
       await saveAccountProfile({
         moodleToken: moodleToken || undefined,
         tgBotToken: tgBotToken || undefined,
+        tgTablonBotToken: tgTablonBotInput?.value.trim() || undefined,
         tgChatId: tgChatId || undefined,
         watcherActive: true,
-        pollIntervalMin: 15,
+        pollIntervalMin: 10,
       });
       if (moodleToken) setSessionMoodleToken(moodleToken);
       shell.setStatus("✅ Guardado en tu cuenta y vigilancia 24/7 activada.", "success");
@@ -376,6 +393,7 @@ clearBtn.addEventListener("click", () => {
   storageService.remove(STORAGE_KEYS.SEL_COURSES);
   storageService.remove(STORAGE_KEYS.SEL_FORUMS);
   storageService.remove(STORAGE_KEYS.TELEGRAM_BOT);
+  storageService.remove(STORAGE_KEYS.TELEGRAM_TABLON_BOT);
   storageService.remove(STORAGE_KEYS.TELEGRAM_CHAT);
   storageService.remove(STORAGE_KEYS.TG_PREFS);
   storageService.remove(STORAGE_KEYS.NEWS_CACHE);
@@ -385,6 +403,7 @@ clearBtn.addEventListener("click", () => {
   clearSessionSnapshot();
   tokenInput.value = "";
   tgBotInput.value = "";
+  if (tgTablonBotInput) tgTablonBotInput.value = "";
   tgChatInput.value = "";
   if (aiKeyInput) aiKeyInput.value = "";
   selectorSection.classList.remove("show");
@@ -400,6 +419,7 @@ if (savedToken) {
   void handleDiscover();
 }
 tgBotInput.value = storageService.getString(STORAGE_KEYS.TELEGRAM_BOT) || "";
+if (tgTablonBotInput) tgTablonBotInput.value = storageService.getString(STORAGE_KEYS.TELEGRAM_TABLON_BOT) || "";
 tgChatInput.value = storageService.getString(STORAGE_KEYS.TELEGRAM_CHAT) || "";
 if (aiKeyInput) aiKeyInput.value = storageService.getString(STORAGE_KEYS.AI_API_KEY) || "";
 const prefs = storageService.getJson(STORAGE_KEYS.TG_PREFS, { grades: true, news: true, todo: true });

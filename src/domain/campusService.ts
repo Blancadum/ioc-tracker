@@ -120,9 +120,13 @@ export async function fetchTodoItems(
       }
     );
     const events = cal.events || [];
-    return events
+    const mapped: TodoItem[] = events
       .map((ev) => {
         const ts = (ev.timesort || ev.timestart || 0) * 1000;
+        const endMs =
+          ev.timestart && ev.timeduration && ev.timeduration > 0
+            ? (ev.timestart + ev.timeduration) * 1000
+            : undefined;
         return {
           id: ev.id,
           title: cleanMoodleText(ev.name),
@@ -132,9 +136,27 @@ export async function fetchTodoItems(
             "IOC",
           dueMs: ts,
           dueDate: new Date(ts).toISOString().slice(0, 10),
+          ...(endMs ? { endMs } : {}),
         };
       })
       .sort((a, b) => a.dueMs - b.dueMs);
+
+    // Enlazamos la fecha de cierre si una encuesta tiene evento "hauria d'estar completat" y otro "(Tancament de l'enquesta)"
+    for (const item of mapped) {
+      if (!item.endMs && /hauria d['’]estar completat/i.test(item.title)) {
+        const base = item.title.replace(/\s*hauria d['’]estar completat.*$/i, "").trim().toLowerCase();
+        const closeMatch = mapped.find(
+          (other) =>
+            other.id !== item.id &&
+            other.dueMs > item.dueMs &&
+            /tancament|cierre|close/i.test(other.title) &&
+            other.title.toLowerCase().includes(base)
+        );
+        if (closeMatch) item.endMs = closeMatch.dueMs;
+      }
+    }
+
+    return mapped;
   } catch {
     return [];
   }

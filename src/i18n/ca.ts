@@ -115,7 +115,7 @@ export const ca: TranslationSchema = {
   autoOn: "Auto-comprovació activada cada 15 minuts mentre la pestanya estigui oberta.",
   notifTitle: "Nova nota al Campus IOC",
   tgSummary: "Avisos per Telegram (opcional)",
-  tgBotLabel: "Bot Token (@BotFather)",
+  tgBotLabel: "Bot Token Notes (@BotFather · només notes)",
   tgBotPh: "123456789:AA...",
   tgChatLabel: "Chat ID (@userinfobot)",
   tgChatPh: "Ex: 123456789",

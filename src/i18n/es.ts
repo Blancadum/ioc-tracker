@@ -115,7 +115,7 @@ export const es: TranslationSchema = {
   autoOn: "Auto-comprobación activada cada 15 minutos mientras la pestaña esté abierta.",
   notifTitle: "Nueva nota en el Campus IOC",
   tgSummary: "Avisos por Telegram (opcional)",
-  tgBotLabel: "Bot Token (@BotFather)",
+  tgBotLabel: "Bot Token Notas (@BotFather · solo notas)",
   tgBotPh: "123456789:AA...",
   tgChatLabel: "Chat ID (@userinfobot)",
   tgChatPh: "Ej: 123456789",

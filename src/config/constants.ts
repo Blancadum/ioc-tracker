@@ -10,6 +10,7 @@ export const STORAGE_KEYS = {
   EXPEDIENT: "ioc_notas_expedient_v1",
   CYCLE_RECORD: "ioc_notas_cycle_v1",
   TELEGRAM_BOT: "ioc_notas_tg_bot_v1",
+  TELEGRAM_TABLON_BOT: "ioc_notas_tg_tablon_bot_v1",
   TELEGRAM_CHAT: "ioc_notas_tg_chat_v1",
   TG_PREFS: "ioc_notas_tg_prefs_v1",
   NEWS_CACHE: "ioc_notas_news_cache_v1",

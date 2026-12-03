@@ -14,7 +14,7 @@ COPY --from=build /app/worker.mjs ./worker.mjs
 ENV STATE_FILE=/data/state.json
 ENV DATA_DIR=/data
 ENV WORKER_PORT=8095
-ENV POLL_INTERVAL_MINUTES=15
+ENV POLL_INTERVAL_MINUTES=10
 EXPOSE 8095
 VOLUME ["/data"]
 CMD ["node", "worker.mjs"]

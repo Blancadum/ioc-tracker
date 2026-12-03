@@ -45,6 +45,38 @@ export function cleanMoodleText(
   return preserveBreaks ? txt.replace(/\n{3,}/g, "\n\n") : txt;
 }
 
+export function abbreviateCourseName(rawName: string): string {
+  const clean = String(rawName || "")
+    .replace(/^★\s*/, "")
+    .replace(/^(?:[A-Z]{2,5}\s+\d{3,5}|\d{3,5}[-\s]+TRS|\[[A-Z]{2,5}\]|M\d{1,2})\s*[-–:]?\s*/i, "")
+    .trim();
+  if (!clean) return String(rawName || "").trim();
+
+  const rules: Array<[RegExp, string]> = [
+    [/desplegament/i, "DESP"],
+    [/interf[ií]cies/i, "INT"],
+    [/digitalitzaci[oó]/i, "DIG"],
+    [/itinerari\s+personal/i, "IPO"],
+    [/entorns\s+de\s+desenvolupament/i, "ENT"],
+    [/programaci[oó]/i, "PROG"],
+    [/bases\s+de\s+dades/i, "BBDD"],
+    [/llenguatges?\s+de\s+marques/i, "LM"],
+    [/sistemes\s+inform[aà]tics/i, "SI"],
+    [/entorn\s+client/i, "DWEC"],
+    [/entorn\s+servidor/i, "DWES"],
+    [/projecte/i, "PROJ"],
+    [/empresa\s+i\s+iniciativa/i, "EIE"],
+    [/angl[eè]s/i, "ANG"],
+    [/atenci[oó]\s+a\s+l['’]estudiant/i, "ATENCIÓ"],
+  ];
+  for (const [pattern, abbr] of rules) {
+    if (pattern.test(clean)) return abbr;
+  }
+
+  const firstWord = clean.split(/\s+/)[0].replace(/[^A-Za-zÀ-ÿ0-9]/g, "");
+  return (firstWord.slice(0, 4) || clean.slice(0, 4)).toUpperCase();
+}
+
 export function getNewsItemAnchor(courseId: number, subject: string, timeMs: number): string {
   const slug = subject
     .toLowerCase()

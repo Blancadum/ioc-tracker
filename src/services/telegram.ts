@@ -41,7 +41,8 @@ export async function sendTelegramMessage(
   botToken: string,
   chatId: string,
   text: string,
-  fetchFn: typeof fetch = fetch
+  fetchFn: typeof fetch = fetch,
+  parseMode?: "HTML"
 ): Promise<void> {
   const cleanToken = botToken.trim();
   const cleanChatId = chatId.trim();
@@ -49,13 +50,16 @@ export async function sendTelegramMessage(
     throw new Error("Missing Telegram bot token or chat ID");
   }
 
+  const payload: Record<string, string> = {
+    chat_id: cleanChatId,
+    text,
+  };
+  if (parseMode) payload.parse_mode = parseMode;
+
   const res = await fetchFn(`https://api.telegram.org/bot${encodeURIComponent(cleanToken)}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: cleanChatId,
-      text,
-    }),
+    body: JSON.stringify(payload),
   });
 
   const data = (await res.json()) as TelegramSendResult;

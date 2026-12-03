@@ -47,27 +47,51 @@ Aplicación web 100% cliente para consultar calificaciones del Campus IOC (notas
 
 > **⚠️ Persistencia de datos:** Al no usar servidor ni base de datos externa, tus módulos cerrados del ciclo, copias del expediente, token y preferencias se guardan únicamente en el `localStorage` de tu navegador y dominio actuales. Si borras los datos del navegador, usas modo incógnito o cambias de dispositivo/URL, esos datos no estarán disponibles; usa **Exportar ciclo JSON** (e **Importar JSON**) para guardar copias de seguridad.
 
-### 4. Conectar avisos por Telegram (tutorial paso a paso)
-Puedes recibir un mensaje en Telegram cada vez que salga una nota nueva:
+### 4. Conectar los bots de Telegram (tutorial paso a paso)
+IOC Tracker soporta **2 bots independientes** para no mezclar calificaciones con avisos del campus:
 
-1. **Crea tu propio bot con `@BotFather`:**
-   - Busca **`@BotFather`** en Telegram (el oficial verificado) y pulsa **Iniciar**.
-   - Envía el comando `/newbot`:
+- **Bot de Notas:** únicamente avisa cuando sale una **nota nueva** y responde a comandos de notas/medias.
+- **Bot de Tablón / Foros / Urgentes (opcional):** avisa de **nuevos boletines, mensajes de foros/tablones y entregas urgentes (<48h)**, y responde a comandos de avisos y To-Do.
 
-     ![Enviar /newbot a BotFather](docs/images/telegram-newbot.jpeg)
+#### Paso 1 · Crea tu(s) bot(s) en `@BotFather`
+1. Busca **`@BotFather`** en Telegram (el oficial verificado) y pulsa **Iniciar**.
+2. Envía el comando `/newbot`:
 
-   - Elige un nombre visible (ej. `IOC Tracker Avisos`) y un usuario acabado en `bot` (ej. `mi_ioc_tracker_bot`).
-   - Copia el **Bot Token** que te devuelve (ej. `123456789:AAH...`).
-   - **Importante:** abre el enlace de tu nuevo bot (`t.me/tu_bot`) y pulsa **Iniciar** para que pueda enviarte mensajes:
+   ![Enviar /newbot a BotFather](docs/images/telegram-newbot.jpeg)
 
-     ![Abrir enlace t.me del bot y copiar el token](docs/images/telegram-tme.jpeg)
-2. **Consigue tu Chat ID:**
-   - Busca **`@userinfobot`** en Telegram, pulsa **Iniciar** y copia el número que aparece en **`Id`**.
-3. **Conéctalo en IOC Tracker:**
-   - En la web online, abre **Ajustes (⚙️) → Avisos por Telegram (opcional)**.
-   - Pega tu **Bot Token** y tu **Chat ID** y pulsa **Probar aviso Telegram** (recibirás un mensaje de confirmación en tu chat).
-4. **Cómo funciona a partir de ahí:**
-   - Cada vez que pulses actualizar (↻) o automáticamente cada 15 minutos si activas **Auto-comprobar cada 15 minutos**, si Moodle publica una calificación nueva, tu bot te enviará un aviso al instante con la asignatura, actividad y nota.
+3. Elige un nombre visible (ej. `IOC Notas` o `IOC Tablón`) y un usuario acabado en `bot` (ej. `mi_ioc_notas_bot`, `mi_ioc_avisos_bot`).
+4. Copia el **Bot Token** que te devuelve (ej. `123456789:AAH...`).
+5. **Importante:** abre el enlace de tu nuevo bot (`t.me/tu_bot`) y pulsa **Iniciar** (`/start`) para que pueda enviarte mensajes:
+
+   ![Abrir enlace t.me del bot y copiar el token](docs/images/telegram-tme.jpeg)
+
+*(Si quieres separar notas y tablón/avisos, repite `/newbot` una segunda vez para crear el segundo bot).*
+
+#### Paso 2 · Consigue tu Chat ID (o deja que se detecte solo)
+- Busca **`@userinfobot`** en Telegram, pulsa **Iniciar** y copia el número que aparece en **`Id`** (también puedes dejarlo vacío y pulsar **Probar aviso Telegram** tras enviarle un `hola` a tu bot para que se detecte automáticamente).
+
+#### Paso 3 · Configúralos en IOC Tracker
+1. En la web, abre **Configuración (⚙️) → Avisos por Telegram (opcional)**.
+2. Pega el token del primer bot en **Bot Token Notas (solo notas)**.
+3. *(Opcional)* Pega el token del segundo bot en **Token bot Tablón / Foros / Urgentes**.
+4. Pega tu **Chat ID** y pulsa **Probar aviso Telegram** para comprobar que llegan los mensajes de prueba.
+5. Pulsa **☁️ Activar 24/7 en servidor** para que el worker vigile el Campus IOC cada 15 minutos incluso con el ordenador apagado y registre los webhooks bidireccionales.
+
+#### Paso 4 · Comandos bidireccionales en Telegram
+Una vez activado el vigilante 24/7, puedes escribir directamente a cada bot:
+
+- **En el Bot de Notas:**
+  - `/notas` — Muestra tus notas actuales por módulo (abreviados: `DESP`, `INT`, `DIG`, `IPO`...) y su media.
+  - `/media` — Muestra la media provisional del semestre y el estado de cada módulo.
+  - `/estado` — Comprueba si el vigilante 24/7 está activo y la última revisión.
+  - `/ayuda` — Lista los comandos disponibles.
+
+- **En el Bot de Tablón / Foros / Urgentes:**
+  - `/avisos` — Muestra los últimos boletines y mensajes de foros con el texto completo y enlaces.
+  - `/todo` — Lista las próximas entregas y encuestas (con fecha de cierre y aviso `⏰ URGENTE` si faltan menos de 48h).
+  - `/resumen` — Resumen rápido de los últimos tablones y foros.
+  - `/estado` — Comprueba el estado del vigilante 24/7.
+  - `/ayuda` — Lista los comandos disponibles.
 
 ## Estructura de la web
 
@@ -154,4 +178,4 @@ Creado por **Blanca de Uña Martín** · [LinkedIn](https://www.linkedin.com/in/
 - **¿Por qué no aparecen asignaturas aprobadas de otros años?** Moodle solo devuelve por API las aulas donde sigues matriculado/a. Añádelas una vez en **Expediente del Ciclo** para calcular tu media global.
 - **¿Por qué `NOTA_FINAL` muestra `-` hasta hacer la PAF?** Para no mostrar medias irreales cuando Moodle cuenta entregas o PAF pendientes como `0`.
 - **¿Cómo paso mis datos del ordenador al móvil?** Con **Exportar ciclo JSON** e **Importar JSON** en la pestaña **Expediente del Ciclo**.
-- **¿El bot de Telegram funciona con el navegador cerrado?** No; al ser 100% cliente sin servidor, avisa mientras la pestaña, la app PWA o la extensión esté abierta.
+- **¿Los bots de Telegram funcionan con el navegador cerrado?** Sí, si activas **☁️ Activar 24/7 en servidor** en Configuración (el worker del servidor revisa el Campus IOC cada 15 minutos y responde a los comandos de Telegram por webhook). Si solo usas la extensión o web sin servidor, avisa mientras la pestaña o app esté abierta.

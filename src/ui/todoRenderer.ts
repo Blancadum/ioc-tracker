@@ -37,13 +37,21 @@ export function renderTodo(container: HTMLElement, items: TodoItem[], lang: Lang
       hour: "2-digit",
       minute: "2-digit",
     });
+    const endStr = ev.endMs
+      ? ` → ${new Date(ev.endMs).toLocaleString(locale, {
+          day: "2-digit",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        })}`
+      : "";
 
     const row = document.createElement("div");
     row.className = "todo-item";
     row.innerHTML = `
       <div>
         <div class="todo-title">${escapeHtml(ev.title)}</div>
-        <div class="todo-course">${escapeHtml(ev.course)} · ${escapeHtml(dateStr)}</div>
+        <div class="todo-course">${escapeHtml(ev.course)} · ${escapeHtml(dateStr + endStr)}</div>
       </div>
       <span class="${pillClass}">${escapeHtml(pillText)}</span>
     `;

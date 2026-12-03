@@ -30,6 +30,7 @@ export interface MoodleGradeItem {
   itemname?: string;
   itemtype?: string;
   gradeformatted?: string;
+  feedback?: string;
 }
 
 export interface MoodleUserGrade {
@@ -50,6 +51,7 @@ export interface MoodleCalendarEvent {
   };
   timesort?: number;
   timestart?: number;
+  timeduration?: number;
 }
 
 export interface MoodleCalendarResponse {

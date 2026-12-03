@@ -41,9 +41,16 @@ function renderDirectColumn(
         .join("");
 
       const label = g.subs.length > 1 ? g.key : g.subs[0].name;
+      const feedbacks = g.subs
+        .map((s) => (s.feedback ? (g.subs.length > 1 ? `${s.name.split(":")[0].trim()}: ${s.feedback}` : s.feedback) : ""))
+        .filter(Boolean);
+      const fbHtml =
+        feedbacks.length > 0
+          ? `<div style="margin-top:0.28rem;font-size:0.8rem;color:var(--muted);white-space:pre-line;">💬 ${escapeHtml(feedbacks.join("\n"))}</div>`
+          : "";
       return `
         <tr>
-          <td><strong>${escapeHtml(label)}</strong></td>
+          <td><strong>${escapeHtml(label)}</strong>${fbHtml}</td>
           <td><div class="sub-pills">${pillsHtml}</div></td>
         </tr>
       `;

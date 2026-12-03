@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { cleanMoodleGrade, cleanMoodleText, escapeHtml, formatMessageWithLinks } from "../src/domain/htmlUtils";
+import {
+  abbreviateCourseName,
+  cleanMoodleGrade,
+  cleanMoodleText,
+  escapeHtml,
+  formatMessageWithLinks,
+} from "../src/domain/htmlUtils";
 
 describe("htmlUtils", () => {
   it("escapes HTML special characters", () => {
@@ -33,5 +39,13 @@ describe("htmlUtils", () => {
     expect(rendered).toContain('href="https://ioc.xtec.cat/paf"');
     expect(rendered).toContain(">Horaris PAF</a>");
     expect(rendered).toContain('href="https://ioc.xtec.cat/mod/page/view.php?id=1"');
+  });
+
+  it("abbreviates IOC course names to core tags", () => {
+    expect(abbreviateCourseName("DAW 0614 Desplegament d'Aplicacions Web")).toBe("DESP");
+    expect(abbreviateCourseName("DAW 0615 Disseny d'Interfícies Web")).toBe("INT");
+    expect(abbreviateCourseName("1665-TRS Digitalització aplicada als sectors productius")).toBe("DIG");
+    expect(abbreviateCourseName("1710 TRS Itinerari personal per a l'ocupabilitat II")).toBe("IPO");
+    expect(abbreviateCourseName("DA2 0487 Entorns de desenvolupament")).toBe("ENT");
   });
 });

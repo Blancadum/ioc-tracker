@@ -156,6 +156,7 @@ export function parseCourseReports(
         if (!name) continue;
 
         const grade = cleanMoodleGrade(gi.gradeformatted);
+        const feedback = gi.feedback ? cleanMoodleText(gi.feedback, true) : "";
         const key = `${course.id}::${gi.id}`;
         nextCache[key] = grade;
 
@@ -164,10 +165,11 @@ export function parseCourseReports(
         const isNew = !isFirstRun && hasGrade && grade !== prevGrade;
         if (isNew) {
           newCount++;
-          newAlerts.push(`${cname} - ${name}: ${grade}`);
+          const fbSuffix = feedback ? `\n  💬 ${feedback.slice(0, 300)}${feedback.length > 300 ? "…" : ""}` : "";
+          newAlerts.push(`${cname} - ${name}: ${grade}${fbSuffix}`);
         }
 
-        const entry: GradeEntry = { name, grade, isNew };
+        const entry: GradeEntry = { name, grade, isNew, ...(feedback ? { feedback } : {}) };
         if (isPafItem(name)) {
           if (getPafSlot(name) === 2) paf2 = entry;
           else paf1 = entry;

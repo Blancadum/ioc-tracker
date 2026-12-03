@@ -16,6 +16,7 @@ export interface GradeEntry {
   name: string;
   grade: string;
   isNew: boolean;
+  feedback?: string;
 }
 
 export interface CourseReport {
@@ -38,6 +39,7 @@ export interface TodoItem {
   course: string;
   dueMs: number;
   dueDate: string;
+  endMs?: number;
 }
 
 export interface NewsItem {

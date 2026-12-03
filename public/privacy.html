@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Política de Privacidad · IOC Tracker</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      max-width: 760px;
+      margin: 2.5rem auto;
+      padding: 0 1.25rem;
+      line-height: 1.6;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 1.75rem 2rem;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    h1 { color: #005a9c; margin-top: 0; font-size: 1.6rem; }
+    h2 { color: #0f172a; font-size: 1.15rem; margin-top: 1.5rem; }
+    code { background: #f1f5f9; padding: 0.12rem 0.35rem; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Política de Privacidad · IOC Tracker</h1>
+    <p><strong>Última actualización:</strong> 3 de diciembre de 2026</p>
+
+    <h2>1. Quién desarrolla esta extensión</h2>
+    <p>IOC Tracker es una herramienta independiente creada por <strong>Blanca de Uña Martín</strong>. No es una aplicación oficial ni está afiliada al Departament d'Educació ni a l'Institut Obert de Catalunya (IOC).</p>
+
+    <h2>2. Qué datos se almacenan y dónde</h2>
+    <p>En la extensión de Chrome, toda tu configuración se guarda <strong>únicamente en el almacenamiento local de tu propio navegador</strong> (<code>localStorage</code> / <code>chrome.storage</code>):</p>
+    <ul>
+      <li>Tu token personal de Moodle (<code>Moodle mobile web service</code>).</li>
+      <li>Preferencias de interfaz (idioma, tema oscuro/claro, selección de asignaturas y foros).</li>
+      <li>Opcionalmente, el token y Chat ID de tus propios bots de Telegram si decides activar alertas.</li>
+      <li>Opcionalmente, tu propia API Key de Gemini u OpenAI si decides generar resúmenes con IA.</li>
+    </ul>
+
+    <h2>3. Comunicaciones externas</h2>
+    <p>La extensión no recopila analíticas ni vende ni comparte datos con terceros. Únicamente realiza peticiones directas desde tu navegador a:</p>
+    <ul>
+      <li><code>https://ioc.xtec.cat</code>: API REST oficial de Moodle del Campus IOC para consultar tus notas, entregas y avisos.</li>
+      <li><code>https://api.telegram.org</code>: solo si configuras tus propios bots de Telegram para enviarte avisos a tu chat.</li>
+      <li><code>https://generativelanguage.googleapis.com</code> o <code>https://api.openai.com</code>: solo si introduces tu propia API Key para resumir avisos del tablón.</li>
+    </ul>
+
+    <h2>4. Control y eliminación de datos</h2>
+    <p>Puedes borrar todos los datos almacenados localmente en cualquier momento desde <strong>Configuración → Borrar token y datos</strong> o desinstalando la extensión.</p>
+
+    <h2>5. Contacto</h2>
+    <p>Si tienes cualquier duda sobre privacidad, puedes escribir a <a href="mailto:blancadum@gmail.com">blancadum@gmail.com</a>.</p>
+  </main>
+</body>
+</html>

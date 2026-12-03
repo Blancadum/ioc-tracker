@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-extension/
+ioc-tracker-extension.zip
 .worker-data/
 .DS_Store
 *.local

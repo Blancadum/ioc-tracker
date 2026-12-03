@@ -2,6 +2,7 @@ export interface AccountProfile {
   moodleToken: string;
   hasMoodleToken: boolean;
   hasTgBotToken: boolean;
+  hasTgTablonBotToken?: boolean;
   tgChatId: string;
   watcherActive: boolean;
   pollIntervalMin: number;
@@ -108,6 +109,7 @@ export async function logoutAccount(): Promise<void> {
 export async function saveAccountProfile(payload: {
   moodleToken?: string;
   tgBotToken?: string;
+  tgTablonBotToken?: string;
   tgChatId?: string;
   watcherActive?: boolean;
   pollIntervalMin?: number;
