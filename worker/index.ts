@@ -35,12 +35,6 @@ const MICAMPUS_BRIDGE_SECRET = (process.env.MICAMPUS_BRIDGE_SECRET || "").trim()
 const MICAMPUS_AI_CHAT_URL =
   (process.env.MICAMPUS_AI_CHAT_URL || "").trim() ||
   (MICAMPUS_BRIDGE_URL ? MICAMPUS_BRIDGE_URL.replace(/\/ioc-bridge\/?$/, "/ai-chat") : "");
-const SHARED_TG_NOTAS_BOT_TOKEN = (process.env.SHARED_TG_NOTAS_BOT_TOKEN || "").trim();
-const SHARED_TG_TABLON_BOT_TOKEN = (process.env.SHARED_TG_TABLON_BOT_TOKEN || "").trim();
-
-function resolveSharedBotToken(kind: "grades" | "tablon"): string {
-  return kind === "grades" ? SHARED_TG_NOTAS_BOT_TOKEN : SHARED_TG_TABLON_BOT_TOKEN;
-}
 
 function isSmtpConfigured(): boolean {
   return Boolean(SMTP_HOST && SMTP_USER && SMTP_PASS);
@@ -174,8 +168,6 @@ async function registerBotWebhook(botToken: string, kind: "grades" | "tablon"): 
 
 async function syncAllWebhooks(): Promise<void> {
   if (!PUBLIC_BASE_URL) return;
-  if (SHARED_TG_NOTAS_BOT_TOKEN) await registerBotWebhook(SHARED_TG_NOTAS_BOT_TOKEN, "grades");
-  if (SHARED_TG_TABLON_BOT_TOKEN) await registerBotWebhook(SHARED_TG_TABLON_BOT_TOKEN, "tablon");
   const profiles = db
     .prepare("SELECT tg_bot_token_enc, tg_tablon_bot_token_enc FROM user_profiles WHERE watcher_active = 1")
     .all() as unknown as Array<{ tg_bot_token_enc: string; tg_tablon_bot_token_enc?: string }>;
@@ -218,22 +210,7 @@ function findTgTarget(kind: "grades" | "tablon", secret: string, chatId: string)
   for (const p of profiles) {
     try {
       const enc = kind === "grades" ? p.tg_bot_token_enc : p.tg_tablon_bot_token_enc || "";
-      if (!enc) {
-        const shared = resolveSharedBotToken(kind);
-        if (shared && makeWebhookSecret(shared) === secret) {
-          return {
-            botToken: shared,
-            moodleToken: decryptSecret(p.moodle_token_enc),
-            chatId,
-            pollIntervalMin: p.poll_interval_min,
-            lastCheckedAt: p.last_checked_at,
-            lastError: p.last_error,
-            stateJson: p.state_json,
-            userId: p.user_id,
-          };
-        }
-        continue;
-      }
+      if (!enc) continue;
       const botToken = decryptSecret(enc);
       if (makeWebhookSecret(botToken) === secret) {
         return {
@@ -345,31 +322,6 @@ async function handleTelegramUpdate(
   const rawText = String(msg?.text || "").trim();
   const cbData = String(cb?.data || "").trim();
   if (!chatId || (!rawText && !cbData)) return;
-
-  const linkMatch = rawText.match(/^(?:\/vincular|\/start)\s+(IOC-[A-Z0-9]{4,10})$/i);
-  if (linkMatch) {
-    const sharedTok = resolveSharedBotToken(kind);
-    if (sharedTok && makeWebhookSecret(sharedTok) === secret) {
-      const code = linkMatch[1].toUpperCase();
-      const row = db
-        .prepare("SELECT user_id, expires_at FROM tg_link_codes WHERE code = ?")
-        .get(code) as { user_id?: string; expires_at?: number } | undefined;
-      if (!row?.user_id || !row.expires_at || row.expires_at < Date.now()) {
-        await sendTelegramMessage(sharedTok, chatId, "⚠️ Ese código no es válido o ha caducado. Genera uno nuevo en IOC Tracker.");
-        return;
-      }
-      db.prepare("UPDATE user_profiles SET tg_chat_id = ?, watcher_active = 1 WHERE user_id = ?").run(chatId, row.user_id);
-      db.prepare("DELETE FROM tg_link_codes WHERE code = ?").run(code);
-      await sendTelegramMessage(
-        sharedTok,
-        chatId,
-        "✅ <b>¡Cuenta vinculada!</b>\nYa puedes consultar aquí o esperar al vigilante automático.",
-        fetch,
-        "HTML"
-      );
-      return;
-    }
-  }
 
   const target = findTgTarget(kind, secret, chatId);
   if (!target) return;
@@ -910,12 +862,6 @@ db.exec(`
     history_json TEXT NOT NULL DEFAULT '[]',
     updated_at INTEGER NOT NULL
   );
-
-  CREATE TABLE IF NOT EXISTS tg_link_codes (
-    code TEXT PRIMARY KEY,
-    user_id TEXT NOT NULL,
-    expires_at INTEGER NOT NULL
-  );
 `);
 
 function loadTgChatHistory(chatKey: string): string[] {
@@ -1095,8 +1041,8 @@ async function checkTarget(opts: {
   const now = Date.now();
   try {
     const moodleToken = decryptSecret(opts.moodleTokenEnc);
-    const tgBotToken = opts.tgBotTokenEnc ? decryptSecret(opts.tgBotTokenEnc) : SHARED_TG_NOTAS_BOT_TOKEN;
-    const tgTablonToken = opts.tgTablonBotTokenEnc ? decryptSecret(opts.tgTablonBotTokenEnc) : SHARED_TG_TABLON_BOT_TOKEN;
+    const tgBotToken = decryptSecret(opts.tgBotTokenEnc);
+    const tgTablonToken = opts.tgTablonBotTokenEnc ? decryptSecret(opts.tgTablonBotTokenEnc) : "";
     const rawState = JSON.parse(opts.stateJson || "{}") as
       | Record<string, string>
       | { grades?: Record<string, string>; news?: string[]; todos?: string[] };
@@ -1204,15 +1150,12 @@ async function pollDueSubscriptions(): Promise<void> {
     const dueProfiles = db
       .prepare(
         `SELECT * FROM user_profiles
-         WHERE watcher_active = 1 AND moodle_token_enc != '' AND tg_chat_id != ''
+         WHERE watcher_active = 1 AND moodle_token_enc != '' AND (tg_bot_token_enc != '' OR tg_tablon_bot_token_enc != '') AND tg_chat_id != ''
          AND (? - last_checked_at) >= (poll_interval_min * 60000)`
       )
       .all(now) as unknown as ProfileRow[];
 
     for (const prof of dueProfiles) {
-      if (!prof.tg_bot_token_enc && !prof.tg_tablon_bot_token_enc && !SHARED_TG_NOTAS_BOT_TOKEN && !SHARED_TG_TABLON_BOT_TOKEN) {
-        continue;
-      }
       jobs.push(() =>
         checkTarget({
           label: `user=${prof.user_id}`,
@@ -1406,22 +1349,6 @@ const server = http.createServer(async (req, res) => {
       const cntSubs = (db.prepare("SELECT COUNT(*) as cnt FROM subscriptions WHERE active = 1").get() as { cnt: number }).cnt;
       const cntProf = (db.prepare("SELECT COUNT(*) as cnt FROM user_profiles WHERE watcher_active = 1").get() as { cnt: number }).cnt;
       return sendJson(res, 200, { ok: true, activeSubscriptions: cntSubs + cntProf });
-    }
-
-    if (req.method === "POST" && url.pathname === "/api/worker/telegram/link-code") {
-      const user = resolveSessionUser(req);
-      if (!user) return sendJson(res, 401, { error: "Sesión no iniciada." });
-      const code = `IOC-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
-      const expiresAt = Date.now() + 15 * 60_000;
-      db.prepare("DELETE FROM tg_link_codes WHERE user_id = ? OR expires_at < ?").run(user.id, Date.now());
-      db.prepare("INSERT INTO tg_link_codes (code, user_id, expires_at) VALUES (?, ?, ?)").run(code, user.id, expiresAt);
-      return sendJson(res, 200, {
-        ok: true,
-        code,
-        expiresInMin: 15,
-        sharedNotasEnabled: Boolean(SHARED_TG_NOTAS_BOT_TOKEN),
-        sharedTablonEnabled: Boolean(SHARED_TG_TABLON_BOT_TOKEN),
-      });
     }
 
     if (req.method === "POST" && url.pathname === "/api/worker/support") {
