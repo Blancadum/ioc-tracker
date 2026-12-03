@@ -255,6 +255,8 @@ function findTgTarget(kind: "grades" | "tablon", secret: string, chatId: string)
 }
 
 const tgChatHistory = new Map<string, string[]>();
+const tgCampusCache = new Map<string, { ts: number; data: Awaited<ReturnType<typeof syncCampusData>> }>();
+const TG_CACHE_TTL_MS = 5 * 60_000;
 
 async function replyWithDynamicAi(
   kind: "grades" | "tablon",
@@ -459,30 +461,37 @@ async function handleTelegramUpdate(
       return;
     }
 
-    const catalog = await discoverCatalog(target.moodleToken);
-    const selectedCourseIds = new Set(catalog.courses.map((c) => String(c.id)));
-    let prevCache: Record<string, string> = {};
-    if (cmd === "/forzar") {
-      try {
-        const parsed = JSON.parse(target.stateJson || "{}") as { grades?: Record<string, string> } | Record<string, string>;
-        prevCache =
-          parsed && typeof parsed === "object" && "grades" in parsed && parsed.grades
-            ? (parsed.grades as Record<string, string>)
-            : (parsed as Record<string, string>);
-      } catch {
-        prevCache = {};
+    const cached = tgCampusCache.get(target.moodleToken);
+    let data: Awaited<ReturnType<typeof syncCampusData>>;
+    if (cmd !== "/forzar" && cached && Date.now() - cached.ts < TG_CACHE_TTL_MS) {
+      data = cached.data;
+    } else {
+      const catalog = await discoverCatalog(target.moodleToken);
+      const selectedCourseIds = new Set(catalog.courses.map((c) => String(c.id)));
+      let prevCache: Record<string, string> = {};
+      if (cmd === "/forzar") {
+        try {
+          const parsed = JSON.parse(target.stateJson || "{}") as { grades?: Record<string, string> } | Record<string, string>;
+          prevCache =
+            parsed && typeof parsed === "object" && "grades" in parsed && parsed.grades
+              ? (parsed.grades as Record<string, string>)
+              : (parsed as Record<string, string>);
+        } catch {
+          prevCache = {};
+        }
       }
+      data = await syncCampusData({
+        token: target.moodleToken,
+        userid: catalog.userInfo.userid,
+        allCourses: catalog.courses,
+        activeCourses: catalog.courses,
+        activeForums: catalog.forums,
+        selectedCourseIds,
+        previousCache: prevCache,
+        importantLabel: "Avisos importantes",
+      });
+      tgCampusCache.set(target.moodleToken, { ts: Date.now(), data });
     }
-    const data = await syncCampusData({
-      token: target.moodleToken,
-      userid: catalog.userInfo.userid,
-      allCourses: catalog.courses,
-      activeCourses: catalog.courses,
-      activeForums: catalog.forums,
-      selectedCourseIds,
-      previousCache: prevCache,
-      importantLabel: "Avisos importantes",
-    });
 
     if (kind === "grades") {
       const gradeCourses = data.courses.filter(
@@ -942,6 +951,7 @@ async function checkTarget(opts: {
       previousCache: prevGrades,
       importantLabel: "Avisos importantes",
     });
+    tgCampusCache.set(moodleToken, { ts: now, data: result });
 
     const newsDiff = diffNewsItems(result.news, prevNews);
     const todoDiff = diffUrgentTodos(result.todos, prevTodos, now);
