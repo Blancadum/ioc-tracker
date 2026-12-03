@@ -31,6 +31,9 @@ const SMTP_PORT = Number(process.env.SMTP_PORT || "587");
 const SMTP_FROM = (process.env.SMTP_FROM || SMTP_USER).trim();
 const MICAMPUS_BRIDGE_URL = (process.env.MICAMPUS_BRIDGE_URL || "").trim();
 const MICAMPUS_BRIDGE_SECRET = (process.env.MICAMPUS_BRIDGE_SECRET || "").trim();
+const MICAMPUS_AI_CHAT_URL =
+  (process.env.MICAMPUS_AI_CHAT_URL || "").trim() ||
+  (MICAMPUS_BRIDGE_URL ? MICAMPUS_BRIDGE_URL.replace(/\/ioc-bridge\/?$/, "/ai-chat") : "");
 
 function isSmtpConfigured(): boolean {
   return Boolean(SMTP_HOST && SMTP_USER && SMTP_PASS);
@@ -251,6 +254,120 @@ function findTgTarget(kind: "grades" | "tablon", secret: string, chatId: string)
   return null;
 }
 
+const tgChatHistory = new Map<string, string[]>();
+
+async function replyWithDynamicAi(
+  kind: "grades" | "tablon",
+  chatId: string,
+  userMessage: string,
+  data: Awaited<ReturnType<typeof syncCampusData>>
+): Promise<string | null> {
+  if (!MICAMPUS_AI_CHAT_URL || !MICAMPUS_BRIDGE_SECRET) return null;
+  try {
+    const now = Date.now();
+    const fmtDate = (ms: number) =>
+      ms > 0
+        ? new Date(ms).toLocaleString("es-ES", {
+            timeZone: "Europe/Madrid",
+            day: "2-digit",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : "";
+
+    const ctxLines: string[] = [
+      `Fecha actual: ${new Date(now).toLocaleString("es-ES", { timeZone: "Europe/Madrid" })}`,
+    ];
+
+    if (kind === "tablon") {
+      const upcoming = data.todos.filter((t) => t.dueMs >= now - 3600_000).slice(0, 12);
+      ctxLines.push("\nENTREGAS PRÓXIMAS (To-Do IOC):");
+      if (upcoming.length === 0) {
+        ctxLines.push("- No hay entregas próximas.");
+      } else {
+        for (const t of upcoming) {
+          const endStr = t.endMs ? ` (cierre: ${fmtDate(t.endMs)})` : "";
+          ctxLines.push(`- [${abbreviateCourseName(t.course)}] ${t.title} — ${fmtDate(t.dueMs)}${endStr}`);
+        }
+      }
+
+      const flatNews = data.news
+        .flatMap((g) => g.items.map((it) => ({ ...it, group: g.course })))
+        .sort((a, b) => b.timeMs - a.timeMs)
+        .slice(0, 12);
+      ctxLines.push("\nÚLTIMOS AVISOS Y MENSAJES DE TABLONES/FOROS:");
+      if (flatNews.length === 0) {
+        ctxLines.push("- No hay avisos recientes.");
+      } else {
+        for (const it of flatNews) {
+          const snippet = htmlToTelegramText(it.message).replace(/\s+/g, " ").trim().slice(0, 350);
+          ctxLines.push(
+            `- [${abbreviateCourseName(it.group)}] (${fmtDate(it.timeMs)}) ${it.forum}: "${it.subject}" por ${it.author || "profesor"} -> ${snippet}`
+          );
+        }
+      }
+    } else {
+      ctxLines.push("\nNOTAS ACTUALES DEL CAMPUS IOC:");
+      const gradeCourses = data.courses.filter(
+        (c) => c.directItems.length > 0 || c.raItems.length > 0 || Boolean(c.paf1 || c.paf2)
+      );
+      for (const c of gradeCourses) {
+        const items = [...c.directItems, ...c.raItems];
+        if (c.paf1 && c.paf1.grade !== "-") items.push(c.paf1);
+        if (c.paf2 && c.paf2.grade !== "-") items.push(c.paf2);
+        const summary = items.map((i) => `${i.name}: ${i.grade}`).join(", ");
+        ctxLines.push(`- ${abbreviateCourseName(c.name)}: ${summary || "Sin notas aún"}`);
+      }
+    }
+
+    const histKey = `${kind}:${chatId}`;
+    const history = tgChatHistory.get(histKey) || [];
+    const roleDesc =
+      kind === "tablon"
+        ? "Eres @Tablon_bot, el asistente cercano y práctico de avisos, tablones, foros y entregas del Campus IOC."
+        : "Eres @NotaNueva_bot, el asistente cercano y práctico de notas y medias del Campus IOC.";
+    const commandsHint =
+      kind === "tablon" ? "/avisos, /todo, /resumen, /estado" : "/notas, /media, /forzar, /estado";
+
+    const prompt = [
+      roleDesc,
+      "Responde en español de forma natural, amable, clara y directa (máximo 1200 caracteres).",
+      "Si el usuario saluda, salúdalo con naturalidad y ofrécele ayuda (por ejemplo, preguntarte por avisos, entregas o dudas concretas, o usar los comandos).",
+      "Si pregunta algo sobre sus asignaturas, avisos, foros, entregas o notas, responde usando EXCLUSIVAMENTE los datos reales de abajo; si un dato no aparece, dilo claramente sin inventarlo.",
+      `Comandos rápidos disponibles: ${commandsHint}.`,
+      "No uses HTML ni Markdown complejo (usa texto limpio con viñetas simples si hace falta).",
+      "",
+      ctxLines.join("\n"),
+      history.length > 0 ? `\nHISTORIAL RECIENTE:\n${history.join("\n")}` : "",
+      `\nMENSAJE DEL USUARIO:\n${userMessage}`,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    const res = await fetch(MICAMPUS_AI_CHAT_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Bridge-Secret": MICAMPUS_BRIDGE_SECRET,
+      },
+      body: JSON.stringify({ prompt }),
+      signal: AbortSignal.timeout(20000),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { reply?: string };
+    const reply = (json.reply || "").trim();
+    if (!reply) return null;
+
+    const nextHist = [...history, `Usuario: ${userMessage}`, `Bot: ${reply.slice(0, 400)}`].slice(-6);
+    tgChatHistory.set(histKey, nextHist);
+    return reply;
+  } catch (err) {
+    console.warn("[tg-ai] Error consultando IA interna:", err instanceof Error ? err.message : String(err));
+    return null;
+  }
+}
+
 async function handleTelegramUpdate(
   kind: "grades" | "tablon",
   secret: string,
@@ -425,10 +542,27 @@ async function handleTelegramUpdate(
         await sendTelegramMessage(target.botToken, chatId, formatReply(lines.join("\n")), fetch, "HTML");
         return;
       }
+      if (cmd === "/start" || cmd === "/help") {
+        await sendTelegramMessage(
+          target.botToken,
+          chatId,
+          "¡Hola! Soy tu bot de <b>Notas</b>. Puedes preguntarme cualquier duda con tus palabras o usar /notas, /media, /forzar o /estado.",
+          fetch,
+          "HTML"
+        );
+        return;
+      }
+      if (!rawText.startsWith("/")) {
+        const aiReply = await replyWithDynamicAi(kind, chatId, rawText, data);
+        if (aiReply) {
+          await sendTelegramMessage(target.botToken, chatId, formatReply(aiReply));
+          return;
+        }
+      }
       await sendTelegramMessage(
         target.botToken,
         chatId,
-        "Este bot es solo de <b>Notas</b>. Usa /notas, /media o /estado.",
+        "Este bot es de <b>Notas</b>. Puedes preguntarme con tus palabras o usar /notas, /media, /forzar o /estado.",
         fetch,
         "HTML"
       );
@@ -488,10 +622,29 @@ async function handleTelegramUpdate(
       return;
     }
 
+    if (cmd === "/start" || cmd === "/help") {
+      await sendTelegramMessage(
+        target.botToken,
+        chatId,
+        "¡Hola! Soy tu bot de <b>Tablón y Avisos</b>. Puedes hablarme de forma natural para preguntarme por avisos, foros o entregas, o usar /avisos, /todo, /resumen y /estado.",
+        fetch,
+        "HTML"
+      );
+      return;
+    }
+
+    if (!rawText.startsWith("/")) {
+      const aiReply = await replyWithDynamicAi(kind, chatId, rawText, data);
+      if (aiReply) {
+        await sendTelegramMessage(target.botToken, chatId, formatReply(aiReply));
+        return;
+      }
+    }
+
     await sendTelegramMessage(
       target.botToken,
       chatId,
-      "Usa /avisos, /todo, /resumen o /estado para consultar tablones, foros y entregas."
+      "Puedes preguntarme lo que necesites sobre tus tablones, foros o entregas, o usar /avisos, /todo, /resumen o /estado."
     );
   } catch (err) {
     console.warn(`[tg-webhook] Error procesando ${cmd}:`, err);
