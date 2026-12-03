@@ -373,18 +373,42 @@ async function replyWithDynamicAi(
   }
 }
 
+async function tgApiCall(botToken: string, method: string, body: Record<string, unknown>): Promise<void> {
+  const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(botToken.trim())}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const txt = await res.text().catch(() => "");
+    console.warn(`[tg-api] ${method} HTTP ${res.status}: ${txt.slice(0, 200)}`);
+  }
+}
+
 async function handleTelegramUpdate(
   kind: "grades" | "tablon",
   secret: string,
   update: Record<string, unknown>
 ): Promise<void> {
+  const cb = update.callback_query as
+    | { id?: string; data?: string; message?: { chat?: { id?: number | string }; message_id?: number } }
+    | undefined;
   const msg = update.message as { chat?: { id?: number | string }; text?: string } | undefined;
-  const chatId = msg?.chat?.id !== undefined ? String(msg.chat.id) : "";
+  const chatId = cb?.message?.chat?.id !== undefined
+    ? String(cb.message.chat.id)
+    : msg?.chat?.id !== undefined
+      ? String(msg.chat.id)
+      : "";
   const rawText = String(msg?.text || "").trim();
-  if (!chatId || !rawText) return;
+  const cbData = String(cb?.data || "").trim();
+  if (!chatId || (!rawText && !cbData)) return;
 
   const target = findTgTarget(kind, secret, chatId);
   if (!target) return;
+
+  if (cb?.id) {
+    void tgApiCall(target.botToken, "answerCallbackQuery", { callback_query_id: cb.id });
+  }
 
   const rawCmd = rawText.split(/\s+/)[0].split("@")[0].toLowerCase();
   const normText = rawText
@@ -534,6 +558,97 @@ async function handleTelegramUpdate(
           abbreviateCourseName(c.name) !== "SECR" &&
           (c.directItems.length > 0 || c.raItems.length > 0 || Boolean(c.paf1 || c.paf2))
       );
+
+      const buildNotasMenu = () => {
+        const rows: Array<Array<{ text: string; callback_data: string }>> = [];
+        for (let i = 0; i < gradeCourses.length; i += 2) {
+          const row = gradeCourses.slice(i, i + 2).map((c) => {
+            const abbr = abbreviateCourseName(c.name);
+            const st = extractCurrentModuleStatus(c);
+            const avg = st.grade !== null ? st.grade.toFixed(2).replace(".", ",") : "-";
+            return { text: `📚 ${abbr} (${avg})`, callback_data: `notas:sub:${abbr}` };
+          });
+          rows.push(row);
+        }
+        rows.push([{ text: "📋 Ver todas juntas", callback_data: "notas:all" }]);
+        return {
+          text: "📝 <b>Elige una asignatura para ver sus notas:</b>",
+          reply_markup: { inline_keyboard: rows },
+        };
+      };
+
+      const formatSingleCourseHtml = (c: (typeof gradeCourses)[number]) => {
+        const abbr = escapeHtml(abbreviateCourseName(c.name));
+        const graded = c.directItems.filter((i) => i.grade && i.grade !== "-");
+        const status = extractCurrentModuleStatus(c);
+        const avgStr = status.grade !== null ? status.grade.toFixed(2).replace(".", ",") : "-";
+        const itemLines = graded.map((i) => {
+          const fb = i.feedback
+            ? `\n  💬 <i>${escapeHtml(i.feedback.slice(0, 300))}${i.feedback.length > 300 ? "…" : ""}</i>`
+            : "";
+          return `• ${escapeHtml(i.name)} — 🏆 <code>${escapeHtml(i.grade)}</code>${fb}`;
+        });
+        if (c.paf1 && c.paf1.grade !== "-") {
+          itemLines.push(`• PAF 1 — 🏆 <code>${escapeHtml(c.paf1.grade)}</code>`);
+        }
+        if (c.paf2 && c.paf2.grade !== "-") {
+          itemLines.push(`• PAF 2 — 🏆 <code>${escapeHtml(c.paf2.grade)}</code>`);
+        }
+        const body = itemLines.length > 0 ? itemLines.join("\n") : "• <i>Sin notas aún</i>";
+        return `📚 <b>${abbr}</b> — 🏆 <b>${escapeHtml(avgStr)}</b> <i>(${escapeHtml(status.source)})</i>\n\n${body}`;
+      };
+
+      if (cbData) {
+        const msgId = cb?.message?.message_id;
+        if (cbData === "notas:menu" && msgId) {
+          const menu = buildNotasMenu();
+          await tgApiCall(target.botToken, "editMessageText", {
+            chat_id: chatId,
+            message_id: msgId,
+            parse_mode: "HTML",
+            ...menu,
+          });
+          return;
+        }
+        if (cbData === "notas:all") {
+          const blocks = ["📝 <b>Notas actuales</b>", ...gradeCourses.map(formatSingleCourseHtml)];
+          await sendHtmlChunks(blocks[0], blocks.slice(1));
+          const menu = buildNotasMenu();
+          await tgApiCall(target.botToken, "sendMessage", {
+            chat_id: chatId,
+            parse_mode: "HTML",
+            ...menu,
+          });
+          return;
+        }
+        if (cbData.startsWith("notas:sub:") && msgId) {
+          const subAbbr = cbData.slice("notas:sub:".length);
+          const course = gradeCourses.find((c) => abbreviateCourseName(c.name) === subAbbr);
+          if (course) {
+            const otherRows: Array<Array<{ text: string; callback_data: string }>> = [
+              [{ text: "⬅️ Volver a asignaturas", callback_data: "notas:menu" }],
+            ];
+            const others = gradeCourses.filter((c) => abbreviateCourseName(c.name) !== subAbbr);
+            for (let i = 0; i < others.length; i += 3) {
+              otherRows.push(
+                others.slice(i, i + 3).map((c) => {
+                  const ab = abbreviateCourseName(c.name);
+                  return { text: `📚 ${ab}`, callback_data: `notas:sub:${ab}` };
+                })
+              );
+            }
+            await tgApiCall(target.botToken, "editMessageText", {
+              chat_id: chatId,
+              message_id: msgId,
+              parse_mode: "HTML",
+              text: formatReply(formatSingleCourseHtml(course)),
+              reply_markup: { inline_keyboard: otherRows },
+            });
+            return;
+          }
+        }
+        return;
+      }
       if (cmd === "/forzar") {
         const now = Date.now();
         let prevStateObj: Record<string, unknown> = {};
@@ -576,28 +691,12 @@ async function handleTelegramUpdate(
         return;
       }
       if (cmd === "/notas") {
-        const blocks: string[] = ["📝 <b>Notas actuales</b>"];
-        for (const c of gradeCourses) {
-          const abbr = escapeHtml(abbreviateCourseName(c.name));
-          const graded = c.directItems.filter((i) => i.grade && i.grade !== "-");
-          const status = extractCurrentModuleStatus(c);
-          const avgStr = status.grade !== null ? status.grade.toFixed(2).replace(".", ",") : "-";
-          const itemLines = graded.map((i) => {
-            const fb = i.feedback
-              ? `\n  💬 <i>${escapeHtml(i.feedback.slice(0, 300))}${i.feedback.length > 300 ? "…" : ""}</i>`
-              : "";
-            return `- ${escapeHtml(i.name)}: <code>${escapeHtml(i.grade)}</code>${fb}`;
-          });
-          if (c.paf1 && c.paf1.grade !== "-") {
-            itemLines.push(`- PAF 1: <code>${escapeHtml(c.paf1.grade)}</code>`);
-          }
-          if (c.paf2 && c.paf2.grade !== "-") {
-            itemLines.push(`- PAF 2: <code>${escapeHtml(c.paf2.grade)}</code>`);
-          }
-          const body = itemLines.length > 0 ? itemLines.join("\n") : "- <i>Sin notas aún</i>";
-          blocks.push(`📚 <b>${abbr}</b> - <b>${escapeHtml(avgStr)}</b>\n${body}`);
-        }
-        await sendHtmlChunks(blocks[0], blocks.slice(1));
+        const menu = buildNotasMenu();
+        await tgApiCall(target.botToken, "sendMessage", {
+          chat_id: chatId,
+          parse_mode: "HTML",
+          ...menu,
+        });
         return;
       }
       if (cmd === "/media") {
