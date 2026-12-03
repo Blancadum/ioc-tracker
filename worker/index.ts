@@ -334,11 +334,16 @@ async function replyWithDynamicAi(
     const commandsHint =
       kind === "tablon" ? "/avisos, /todo, /resumen, /estado" : "/notas, /media, /forzar, /estado";
 
+    const scopeHint =
+      kind === "tablon"
+        ? "avisos, tablones, foros y entregas del To-Do (NO hables de notas ni medias)"
+        : "notas, medias provisionales y feedback de calificaciones (NO ofrezcas entregas ni avisos, eso es de otro bot)";
+
     const prompt = [
       roleDesc,
       "Responde en español de forma natural, amable, clara y directa (máximo 1200 caracteres).",
-      "Si el usuario saluda, salúdalo con naturalidad y ofrécele ayuda (por ejemplo, preguntarte por avisos, entregas o dudas concretas, o usar los comandos).",
-      "Si pregunta algo sobre sus asignaturas, avisos, foros, entregas o notas, responde usando EXCLUSIVAMENTE los datos reales de abajo; si un dato no aparece, dilo claramente sin inventarlo.",
+      `Si el usuario saluda, salúdalo con naturalidad y ofrécele ayuda exclusivamente con ${scopeHint}, o usando los comandos rápidos (${commandsHint}).`,
+      `Si pregunta algo sobre ${scopeHint}, responde usando EXCLUSIVAMENTE los datos reales de abajo; si un dato no aparece, dilo claramente sin inventarlo.`,
       "FORMATO VISUAL: Cuando listes entregas, fechas o notas, usa líneas compactas y visuales con este patrón: '**SIGLA** Tarea — 📅 fecha' (ej: '**DES** EAC3 — 📅 16 dic') o '**SIGLA** Tarea — 🏆 nota'. Usa emojis (📅, ⏰, 🏆, 📢, ✅) y evita párrafos largos.",
       `Comandos rápidos disponibles: ${commandsHint}.`,
       "No uses HTML ni Markdown complejo (usa texto limpio con viñetas simples si hace falta).",
