@@ -1398,6 +1398,95 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, activeSubscriptions: cntSubs + cntProf });
     }
 
+    if (req.method === "POST" && url.pathname === "/api/worker/internal/ioc-snapshot") {
+      const provided = String(req.headers["x-bridge-secret"] || "").trim();
+      if (
+        !MICAMPUS_BRIDGE_SECRET ||
+        !provided ||
+        provided.length !== MICAMPUS_BRIDGE_SECRET.length ||
+        !crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(MICAMPUS_BRIDGE_SECRET))
+      ) {
+        return sendJson(res, 401, { error: "Invalid bridge secret" });
+      }
+      const body = await readJsonBody(req);
+      const email = String(body.email || "").trim().toLowerCase();
+      const username = String(body.username || "").trim().toLowerCase();
+      const userRow = (
+        email || username
+          ? db
+              .prepare(
+                "SELECT id FROM users WHERE (? != '' AND LOWER(email) = ?) OR (? != '' AND LOWER(username) = ?) LIMIT 1"
+              )
+              .get(email, email, username, username)
+          : db.prepare("SELECT user_id as id FROM user_profiles WHERE moodle_token_enc != '' LIMIT 1").get()
+      ) as { id?: string } | undefined;
+      if (!userRow?.id) {
+        return sendJson(res, 200, { status: "skipped", reason: "no_matching_user" });
+      }
+      const prof = db
+        .prepare("SELECT moodle_token_enc FROM user_profiles WHERE user_id = ?")
+        .get(userRow.id) as { moodle_token_enc?: string } | undefined;
+      if (!prof?.moodle_token_enc) {
+        return sendJson(res, 200, { status: "skipped", reason: "no_moodle_token" });
+      }
+      const moodleToken = decryptSecret(prof.moodle_token_enc);
+      const cached = tgCampusCache.get(moodleToken);
+      let data: Awaited<ReturnType<typeof syncCampusData>>;
+      if (cached && Date.now() - cached.ts < TG_CACHE_TTL_MS) {
+        data = cached.data;
+      } else {
+        const catalog = await discoverCatalog(moodleToken);
+        const selectedCourseIds = new Set(catalog.courses.map((c) => String(c.id)));
+        data = await syncCampusData({
+          token: moodleToken,
+          userid: catalog.userInfo.userid,
+          allCourses: catalog.courses,
+          activeCourses: catalog.courses,
+          activeForums: catalog.forums,
+          selectedCourseIds,
+          previousCache: {},
+          importantLabel: "Avisos importantes",
+        });
+        tgCampusCache.set(moodleToken, { ts: Date.now(), data });
+      }
+      const now = Date.now();
+      const grades = data.courses
+        .filter((c) => abbreviateCourseName(c.name) !== "SECR")
+        .map((c) => {
+          const st = extractCurrentModuleStatus(c);
+          const items = c.directItems
+            .filter((i) => i.grade && i.grade !== "-")
+            .map((i) => ({ name: i.name, grade: i.grade }));
+          return {
+            courseAbbr: abbreviateCourseName(c.name),
+            courseName: c.name,
+            provisionalAvg: st.grade !== null ? Number(st.grade.toFixed(2)) : null,
+            source: st.source,
+            items,
+          };
+        })
+        .filter((g) => g.items.length > 0 || g.provisionalAvg !== null);
+      const todos = data.todos
+        .filter((t) => t.dueMs >= now - 3600_000)
+        .slice(0, 15)
+        .map((t) => ({
+          courseAbbr: abbreviateCourseName(t.course),
+          title: t.title,
+          dueDate: t.dueMs > 0 ? new Date(t.dueMs).toISOString().slice(0, 10) : t.dueDate || "",
+        }));
+      const news = data.news
+        .flatMap((g) => g.items.map((it) => ({ ...it, group: g.course })))
+        .sort((a, b) => b.timeMs - a.timeMs)
+        .slice(0, 8)
+        .map((it) => ({
+          courseAbbr: abbreviateCourseName(it.group),
+          subject: it.subject,
+          author: it.author || "",
+          message: String(it.message || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 220),
+        }));
+      return sendJson(res, 200, { status: "ok", grades, todos, news });
+    }
+
     if (req.method === "GET" && url.pathname === "/api/worker/auth/me") {
       const user = resolveSessionUser(req);
       if (!user) return sendJson(res, 200, { authenticated: false, smtpEnabled: isSmtpConfigured() });
