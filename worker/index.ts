@@ -337,6 +337,7 @@ async function replyWithDynamicAi(
       "Responde en español de forma natural, amable, clara y directa (máximo 1200 caracteres).",
       "Si el usuario saluda, salúdalo con naturalidad y ofrécele ayuda (por ejemplo, preguntarte por avisos, entregas o dudas concretas, o usar los comandos).",
       "Si pregunta algo sobre sus asignaturas, avisos, foros, entregas o notas, responde usando EXCLUSIVAMENTE los datos reales de abajo; si un dato no aparece, dilo claramente sin inventarlo.",
+      "FORMATO VISUAL: Cuando listes entregas, fechas o notas, usa líneas compactas y visuales con este patrón: '**SIGLA** Tarea — 📅 fecha' (ej: '**DES** EAC3 — 📅 16 dic') o '**SIGLA** Tarea — 🏆 nota'. Usa emojis (📅, ⏰, 🏆, 📢, ✅) y evita párrafos largos.",
       `Comandos rápidos disponibles: ${commandsHint}.`,
       "No uses HTML ni Markdown complejo (usa texto limpio con viñetas simples si hace falta).",
       "",
@@ -412,6 +413,38 @@ async function handleTelegramUpdate(
     }
   }
   const formatReply = (s: string) => (s.length > 3900 ? `${s.slice(0, 3897)}...` : s);
+  const markdownToTelegramHtml = (md: string): string => {
+    const placeholders: string[] = [];
+    let text = md.replace(/```(?:[a-zA-Z0-9_-]+)?\r?\n?([\s\S]*?)```/g, (_m, code) => {
+      const token = `\u0000CODE${placeholders.length}\u0000`;
+      placeholders.push(`<pre><code>${escapeHtml(String(code).trimEnd())}</code></pre>`);
+      return token;
+    });
+    text = text.replace(/`([^`\n]+)`/g, (_m, code) => {
+      const token = `\u0000CODE${placeholders.length}\u0000`;
+      placeholders.push(`<code>${escapeHtml(String(code))}</code>`);
+      return token;
+    });
+    let s = escapeHtml(text);
+    s = s.replace(/^#{1,6}\s+(.+)$/gm, "<b>$1</b>");
+    s = s.replace(/^\s*[*-]\s+/gm, "• ");
+    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2">$1</a>');
+    s = s.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+    s = s.replace(/__(.+?)__/g, "<b>$1</b>");
+    s = s.replace(/\*([^\n*]+?)\*/g, "<i>$1</i>");
+    for (let i = 0; i < placeholders.length; i++) {
+      s = s.replace(`\u0000CODE${i}\u0000`, placeholders[i]);
+    }
+    return formatReply(s);
+  };
+  const sendAiTelegramReply = async (botToken: string, destChatId: string, rawAiText: string) => {
+    const html = markdownToTelegramHtml(rawAiText);
+    try {
+      await sendTelegramMessage(botToken, destChatId, html, fetch, "HTML");
+    } catch {
+      await sendTelegramMessage(botToken, destChatId, formatReply(rawAiText));
+    }
+  };
   const formatTelegramBody = (raw: string, maxLen: number) => {
     const trimmed = raw.replace(/\n{3,}/g, "\n\n").trim();
     const sliced = trimmed.length > maxLen ? `${trimmed.slice(0, maxLen).trim()}…` : trimmed;
@@ -591,7 +624,7 @@ async function handleTelegramUpdate(
       if (!rawText.startsWith("/")) {
         const aiReply = await replyWithDynamicAi(kind, chatId, rawText, data);
         if (aiReply) {
-          await sendTelegramMessage(target.botToken, chatId, formatReply(aiReply));
+          await sendAiTelegramReply(target.botToken, chatId, aiReply);
           return;
         }
       }
@@ -649,12 +682,12 @@ async function handleTelegramUpdate(
           minute: "2-digit",
         });
       const lines = upcoming.map((t) => {
-        const urgent = t.dueMs - now <= 48 * 3600_000 ? "⏰ <b>URGENTE</b> " : "📌 ";
+        const urgent = t.dueMs - now <= 48 * 3600_000 ? "⏰ " : "📌 ";
         const abbr = escapeHtml(abbreviateCourseName(t.course));
-        const endPart = t.endMs ? ` → Fin: <code>${escapeHtml(fmtDate(t.endMs))}</code>` : "";
-        return `${urgent}<b>${abbr}</b> — ${escapeHtml(t.title)}\n   🕒 <code>${escapeHtml(fmtDate(t.dueMs))}</code>${endPart}`;
+        const endPart = t.endMs ? ` → <code>${escapeHtml(fmtDate(t.endMs))}</code>` : "";
+        return `${urgent}<b>${abbr}</b> ${escapeHtml(t.title)} — 📅 <code>${escapeHtml(fmtDate(t.dueMs))}</code>${endPart}`;
       });
-      await sendTelegramMessage(target.botToken, chatId, formatReply(`📅 <b>Próximas entregas</b>\n\n${lines.join("\n\n")}`), fetch, "HTML");
+      await sendTelegramMessage(target.botToken, chatId, formatReply(`📅 <b>Próximas entregas</b>\n\n${lines.join("\n")}`), fetch, "HTML");
       return;
     }
 
@@ -672,7 +705,7 @@ async function handleTelegramUpdate(
     if (!rawText.startsWith("/")) {
       const aiReply = await replyWithDynamicAi(kind, chatId, rawText, data);
       if (aiReply) {
-        await sendTelegramMessage(target.botToken, chatId, formatReply(aiReply));
+        await sendAiTelegramReply(target.botToken, chatId, aiReply);
         return;
       }
     }
