@@ -312,7 +312,9 @@ async function replyWithDynamicAi(
     } else {
       ctxLines.push("\nNOTAS ACTUALES DEL CAMPUS IOC:");
       const gradeCourses = data.courses.filter(
-        (c) => c.directItems.length > 0 || c.raItems.length > 0 || Boolean(c.paf1 || c.paf2)
+        (c) =>
+          abbreviateCourseName(c.name) !== "SECR" &&
+          (c.directItems.length > 0 || c.raItems.length > 0 || Boolean(c.paf1 || c.paf2))
       );
       for (const c of gradeCourses) {
         const items = [...c.directItems, ...c.raItems];
@@ -528,7 +530,9 @@ async function handleTelegramUpdate(
 
     if (kind === "grades") {
       const gradeCourses = data.courses.filter(
-        (c) => c.directItems.length > 0 || c.raItems.length > 0 || Boolean(c.paf1 || c.paf2)
+        (c) =>
+          abbreviateCourseName(c.name) !== "SECR" &&
+          (c.directItems.length > 0 || c.raItems.length > 0 || Boolean(c.paf1 || c.paf2))
       );
       if (cmd === "/forzar") {
         const now = Date.now();
