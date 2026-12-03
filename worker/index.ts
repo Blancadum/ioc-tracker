@@ -301,7 +301,7 @@ async function replyWithDynamicAi(
         ctxLines.push("- No hay avisos recientes.");
       } else {
         for (const it of flatNews) {
-          const snippet = htmlToTelegramText(it.message).replace(/\s+/g, " ").trim().slice(0, 350);
+          const snippet = String(it.message || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 350);
           ctxLines.push(
             `- [${abbreviateCourseName(it.group)}] (${fmtDate(it.timeMs)}) ${it.forum}: "${it.subject}" por ${it.author || "profesor"} -> ${snippet}`
           );
