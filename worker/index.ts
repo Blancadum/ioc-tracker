@@ -137,7 +137,7 @@ async function registerBotWebhook(botToken: string, kind: "grades" | "tablon"): 
     await fetch(`https://api.telegram.org/bot${encodeURIComponent(botToken)}/setWebhook`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: webhookUrl, allowed_updates: ["message"] }),
+      body: JSON.stringify({ url: webhookUrl, allowed_updates: ["message", "callback_query"] }),
     });
     const commands =
       kind === "grades"
