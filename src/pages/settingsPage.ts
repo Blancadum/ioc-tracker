@@ -8,7 +8,7 @@ import { STORAGE_KEYS } from "../config/constants";
 import { discoverCatalog } from "../domain/campusService";
 import { translate } from "../i18n";
 import { fetchAccountMe, saveAccountProfile } from "../services/accountClient";
-import { requestNotificationPermission } from "../services/notifications";
+import { requestNotificationPermission, sendBrowserNotification } from "../services/notifications";
 import {
   clearSessionSnapshot,
   getActiveMoodleToken,
@@ -377,6 +377,9 @@ tgServerDisableBtn?.addEventListener("click", async () => {
 notifyPermBtn.addEventListener("click", async () => {
   const lang = shell.getLang();
   const perm = await requestNotificationPermission();
+  if (perm === "granted") {
+    sendBrowserNotification("IOC Tracker", translate(lang, "notifGranted"));
+  }
   shell.setStatus(
     perm === "unsupported"
       ? translate(lang, "notifUnsupported")
