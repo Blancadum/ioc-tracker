@@ -1494,14 +1494,18 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true });
     }
 
+function isValidBridgeSecret(req: http.IncomingMessage): boolean {
+  const provided = String(req.headers["x-bridge-secret"] || "").trim();
+  return Boolean(
+    MICAMPUS_BRIDGE_SECRET &&
+      provided &&
+      provided.length === MICAMPUS_BRIDGE_SECRET.length &&
+      crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(MICAMPUS_BRIDGE_SECRET))
+  );
+}
+
     if (req.method === "POST" && url.pathname === "/api/worker/internal/ioc-snapshot") {
-      const provided = String(req.headers["x-bridge-secret"] || "").trim();
-      if (
-        !MICAMPUS_BRIDGE_SECRET ||
-        !provided ||
-        provided.length !== MICAMPUS_BRIDGE_SECRET.length ||
-        !crypto.timingSafeEqual(Buffer.from(provided), Buffer.from(MICAMPUS_BRIDGE_SECRET))
-      ) {
+      if (!isValidBridgeSecret(req)) {
         return sendJson(res, 401, { error: "Invalid bridge secret" });
       }
       const body = await readJsonBody(req);
