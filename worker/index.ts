@@ -262,7 +262,8 @@ async function replyWithDynamicAi(
   kind: "grades" | "tablon",
   chatId: string,
   userMessage: string,
-  data: Awaited<ReturnType<typeof syncCampusData>>
+  data: Awaited<ReturnType<typeof syncCampusData>>,
+  userId?: string | null
 ): Promise<string | null> {
   if (!MICAMPUS_AI_CHAT_URL || !MICAMPUS_BRIDGE_SECRET) return null;
   try {
@@ -355,13 +356,23 @@ async function replyWithDynamicAi(
       .filter(Boolean)
       .join("\n");
 
+    let email = "";
+    let username = "";
+    if (userId) {
+      const u = db
+        .prepare("SELECT email, username FROM users WHERE id = ?")
+        .get(userId) as { email?: string; username?: string } | undefined;
+      email = String(u?.email || "").trim();
+      username = String(u?.username || "").trim();
+    }
+
     const res = await fetch(MICAMPUS_AI_CHAT_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "X-Bridge-Secret": MICAMPUS_BRIDGE_SECRET,
       },
-      body: JSON.stringify({ prompt }),
+      body: JSON.stringify({ email, username, prompt }),
       signal: AbortSignal.timeout(45000),
     });
     if (!res.ok) return null;
@@ -770,7 +781,7 @@ async function handleTelegramUpdate(
         return;
       }
       if (!rawText.startsWith("/")) {
-        const aiReply = await replyWithDynamicAi(kind, chatId, rawText, data);
+        const aiReply = await replyWithDynamicAi(kind, chatId, rawText, data, target.userId);
         if (aiReply) {
           await sendAiTelegramReply(target.botToken, chatId, aiReply);
           return;
@@ -851,7 +862,7 @@ async function handleTelegramUpdate(
     }
 
     if (!rawText.startsWith("/")) {
-      const aiReply = await replyWithDynamicAi(kind, chatId, rawText, data);
+      const aiReply = await replyWithDynamicAi(kind, chatId, rawText, data, target.userId);
       if (aiReply) {
         await sendAiTelegramReply(target.botToken, chatId, aiReply);
         return;
