@@ -12,12 +12,15 @@ if (typeof globalThis.DOMParser === "undefined") {
 
 import { diffNewsItems, diffUrgentTodos } from "../src/domain/alertDiff";
 import { discoverCatalog, syncCampusData } from "../src/domain/campusService";
+import { extractCurrentModuleStatus } from "../src/domain/fpService";
+import { abbreviateCourseName, escapeHtml } from "../src/domain/htmlUtils";
 import { sendTelegramMessage } from "../src/services/telegram";
 
 const DATA_DIR = process.env.DATA_DIR || "/data";
 const DB_FILE = process.env.DB_FILE || path.join(DATA_DIR, "tracker.db");
 const LEGACY_STATE_FILE = process.env.STATE_FILE || path.join(DATA_DIR, "state.json");
 const PORT = Number(process.env.WORKER_PORT || "8095");
+const PUBLIC_BASE_URL = (process.env.PUBLIC_BASE_URL || "").trim().replace(/\/+$/, "");
 const DEFAULT_POLL_MINUTES = Math.max(5, Number(process.env.POLL_INTERVAL_MINUTES || "15"));
 const SESSION_DAYS = 30;
 const CONCURRENCY = 3;
@@ -26,6 +29,8 @@ const SMTP_PASS = (process.env.SMTP_PASS || "").trim();
 const SMTP_HOST = (process.env.SMTP_HOST || (SMTP_USER ? "smtp.gmail.com" : "")).trim();
 const SMTP_PORT = Number(process.env.SMTP_PORT || "587");
 const SMTP_FROM = (process.env.SMTP_FROM || SMTP_USER).trim();
+const MICAMPUS_BRIDGE_URL = (process.env.MICAMPUS_BRIDGE_URL || "").trim();
+const MICAMPUS_BRIDGE_SECRET = (process.env.MICAMPUS_BRIDGE_SECRET || "").trim();
 
 function isSmtpConfigured(): boolean {
   return Boolean(SMTP_HOST && SMTP_USER && SMTP_PASS);
@@ -117,6 +122,387 @@ function sha256Hex(val: string): string {
   return crypto.createHash("sha256").update(val).digest("hex");
 }
 
+function makeWebhookSecret(botToken: string): string {
+  return crypto.createHmac("sha256", MASTER_KEY).update(botToken).digest("hex").slice(0, 24);
+}
+
+async function registerBotWebhook(botToken: string, kind: "grades" | "tablon"): Promise<void> {
+  if (!PUBLIC_BASE_URL || !botToken) return;
+  const secret = makeWebhookSecret(botToken);
+  const webhookUrl = `${PUBLIC_BASE_URL}/api/worker/tg-webhook/${kind}/${secret}`;
+  try {
+    await fetch(`https://api.telegram.org/bot${encodeURIComponent(botToken)}/setWebhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: webhookUrl, allowed_updates: ["message"] }),
+    });
+    const commands =
+      kind === "grades"
+        ? [
+            { command: "notas", description: "Ver tus notas actuales y feedback" },
+            { command: "media", description: "Ver tu media provisional del semestre" },
+            { command: "forzar", description: "Forzar comprobación inmediata ahora" },
+            { command: "estado", description: "Estado del vigilante 24/7" },
+            { command: "ayuda", description: "Mostrar comandos disponibles" },
+          ]
+        : [
+            { command: "avisos", description: "Últimos boletines y mensajes de foros" },
+            { command: "todo", description: "Próximas entregas y urgentes (<48h)" },
+            { command: "resumen", description: "Resumen rápido de tablones y foros" },
+            { command: "estado", description: "Estado del vigilante 24/7" },
+            { command: "ayuda", description: "Mostrar comandos disponibles" },
+          ];
+    await fetch(`https://api.telegram.org/bot${encodeURIComponent(botToken)}/setMyCommands`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ commands }),
+    });
+  } catch (err) {
+    console.warn(`[tg-webhook] Error registrando webhook (${kind}):`, err);
+  }
+}
+
+async function syncAllWebhooks(): Promise<void> {
+  if (!PUBLIC_BASE_URL) return;
+  const profiles = db
+    .prepare("SELECT tg_bot_token_enc, tg_tablon_bot_token_enc FROM user_profiles WHERE watcher_active = 1")
+    .all() as unknown as Array<{ tg_bot_token_enc: string; tg_tablon_bot_token_enc?: string }>;
+  for (const p of profiles) {
+    try {
+      if (p.tg_bot_token_enc) await registerBotWebhook(decryptSecret(p.tg_bot_token_enc), "grades");
+      if (p.tg_tablon_bot_token_enc) await registerBotWebhook(decryptSecret(p.tg_tablon_bot_token_enc), "tablon");
+    } catch {
+      // ignore invalid encrypted row
+    }
+  }
+  const subs = db
+    .prepare("SELECT tg_bot_token_enc FROM subscriptions WHERE active = 1")
+    .all() as unknown as Array<{ tg_bot_token_enc: string }>;
+  for (const s of subs) {
+    try {
+      if (s.tg_bot_token_enc) await registerBotWebhook(decryptSecret(s.tg_bot_token_enc), "grades");
+    } catch {
+      // ignore
+    }
+  }
+}
+
+interface MatchedTgTarget {
+  botToken: string;
+  moodleToken: string;
+  chatId: string;
+  pollIntervalMin: number;
+  lastCheckedAt: number;
+  lastError: string | null;
+  stateJson: string;
+  userId?: string;
+  moodleUserId?: string;
+}
+
+function findTgTarget(kind: "grades" | "tablon", secret: string, chatId: string): MatchedTgTarget | null {
+  const profiles = db
+    .prepare("SELECT * FROM user_profiles WHERE tg_chat_id = ? AND moodle_token_enc != ''")
+    .all(chatId) as unknown as ProfileRow[];
+  for (const p of profiles) {
+    try {
+      const enc = kind === "grades" ? p.tg_bot_token_enc : p.tg_tablon_bot_token_enc || "";
+      if (!enc) continue;
+      const botToken = decryptSecret(enc);
+      if (makeWebhookSecret(botToken) === secret) {
+        return {
+          botToken,
+          moodleToken: decryptSecret(p.moodle_token_enc),
+          chatId,
+          pollIntervalMin: p.poll_interval_min,
+          lastCheckedAt: p.last_checked_at,
+          lastError: p.last_error,
+          stateJson: p.state_json,
+          userId: p.user_id,
+        };
+      }
+    } catch {
+      // ignore
+    }
+  }
+  if (kind === "grades") {
+    const subs = db
+      .prepare("SELECT * FROM subscriptions WHERE tg_chat_id = ? AND active = 1 AND moodle_token_enc != ''")
+      .all(chatId) as unknown as SubRow[];
+    for (const s of subs) {
+      try {
+        const botToken = decryptSecret(s.tg_bot_token_enc);
+        if (makeWebhookSecret(botToken) === secret) {
+          return {
+            botToken,
+            moodleToken: decryptSecret(s.moodle_token_enc),
+            chatId,
+            pollIntervalMin: s.poll_interval_min,
+            lastCheckedAt: s.last_checked_at,
+            lastError: s.last_error,
+            stateJson: s.state_json,
+            moodleUserId: s.moodle_userid,
+          };
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+  return null;
+}
+
+async function handleTelegramUpdate(
+  kind: "grades" | "tablon",
+  secret: string,
+  update: Record<string, unknown>
+): Promise<void> {
+  const msg = update.message as { chat?: { id?: number | string }; text?: string } | undefined;
+  const chatId = msg?.chat?.id !== undefined ? String(msg.chat.id) : "";
+  const rawText = String(msg?.text || "").trim();
+  if (!chatId || !rawText) return;
+
+  const target = findTgTarget(kind, secret, chatId);
+  if (!target) return;
+
+  const cmd = rawText.split(/\s+/)[0].split("@")[0].toLowerCase();
+  const formatReply = (s: string) => (s.length > 3900 ? `${s.slice(0, 3897)}...` : s);
+  const formatTelegramBody = (raw: string, maxLen: number) => {
+    const trimmed = raw.replace(/\n{3,}/g, "\n\n").trim();
+    const sliced = trimmed.length > maxLen ? `${trimmed.slice(0, maxLen).trim()}…` : trimmed;
+    return escapeHtml(sliced).replace(
+      /\[([^\]]+)\]\((https?:\/\/[^\s<)]+)\)/g,
+      '<a href="$2">$1</a>'
+    );
+  };
+  const sendHtmlChunks = async (header: string, blocks: string[]) => {
+    let current = header;
+    for (const block of blocks) {
+      const candidate = `${current}\n\n${block}`;
+      if (candidate.length > 3850 && current !== header) {
+        await sendTelegramMessage(target.botToken, chatId, current, fetch, "HTML");
+        current = block.length > 3900 ? `${block.slice(0, 3897)}...` : block;
+      } else {
+        current = candidate.length > 3900 ? `${candidate.slice(0, 3897)}...` : candidate;
+      }
+    }
+    if (current) {
+      await sendTelegramMessage(target.botToken, chatId, current, fetch, "HTML");
+    }
+  };
+
+  try {
+    if (cmd === "/start" || cmd === "/ayuda" || cmd === "/help") {
+      const helpText =
+        kind === "grades"
+          ? "🎓 <b>Bot de Notas · IOC Tracker</b>\n\nComandos disponibles:\n• /notas — Ver tus notas actuales y feedback\n• /media — Ver tu media provisional del semestre\n• /forzar — Forzar comprobación inmediata ahora\n• /estado — Estado del vigilante 24/7"
+          : "📢 <b>Bot de Tablón / Foros / Urgentes · IOC Tracker</b>\n\nComandos disponibles:\n• /avisos — Últimos boletines y mensajes de foros\n• /todo — Próximas entregas y urgentes (&lt;48h)\n• /resumen — Resumen rápido de tablones y foros\n• /estado — Estado del vigilante 24/7";
+      await sendTelegramMessage(target.botToken, chatId, helpText, fetch, "HTML");
+      return;
+    }
+
+    if (cmd === "/estado") {
+      const when = target.lastCheckedAt
+        ? new Date(target.lastCheckedAt).toLocaleString("es-ES")
+        : "pendiente";
+      const errLine = target.lastError ? `\n⚠️ Último error: <code>${escapeHtml(target.lastError)}</code>` : "";
+      await sendTelegramMessage(
+        target.botToken,
+        chatId,
+        `✅ <b>Vigilante 24/7 activo</b> (${kind === "grades" ? "Notas" : "Tablón / Foros"})\n⏱️ Intervalo: cada <b>${target.pollIntervalMin} min</b>\n🕒 Última revisión: <code>${escapeHtml(when)}</code>${errLine}`,
+        fetch,
+        "HTML"
+      );
+      return;
+    }
+
+    const catalog = await discoverCatalog(target.moodleToken);
+    const selectedCourseIds = new Set(catalog.courses.map((c) => String(c.id)));
+    let prevCache: Record<string, string> = {};
+    if (cmd === "/forzar") {
+      try {
+        const parsed = JSON.parse(target.stateJson || "{}") as { grades?: Record<string, string> } | Record<string, string>;
+        prevCache =
+          parsed && typeof parsed === "object" && "grades" in parsed && parsed.grades
+            ? (parsed.grades as Record<string, string>)
+            : (parsed as Record<string, string>);
+      } catch {
+        prevCache = {};
+      }
+    }
+    const data = await syncCampusData({
+      token: target.moodleToken,
+      userid: catalog.userInfo.userid,
+      allCourses: catalog.courses,
+      activeCourses: catalog.courses,
+      activeForums: catalog.forums,
+      selectedCourseIds,
+      previousCache: prevCache,
+      importantLabel: "Avisos importantes",
+    });
+
+    if (kind === "grades") {
+      const gradeCourses = data.courses.filter(
+        (c) => c.directItems.length > 0 || c.raItems.length > 0 || Boolean(c.paf1 || c.paf2)
+      );
+      if (cmd === "/forzar") {
+        const now = Date.now();
+        let prevStateObj: Record<string, unknown> = {};
+        try {
+          prevStateObj = JSON.parse(target.stateJson || "{}") as Record<string, unknown>;
+        } catch {
+          prevStateObj = {};
+        }
+        const nextStateJson = JSON.stringify({ ...prevStateObj, grades: data.nextCache });
+        if (target.userId) {
+          db.prepare("UPDATE user_profiles SET state_json = ?, last_checked_at = ?, last_error = NULL WHERE user_id = ?").run(
+            nextStateJson,
+            now,
+            target.userId
+          );
+        } else if (target.moodleUserId) {
+          db.prepare("UPDATE subscriptions SET state_json = ?, last_checked_at = ?, last_error = NULL WHERE moodle_userid = ?").run(
+            nextStateJson,
+            now,
+            target.moodleUserId
+          );
+        }
+        if (data.newCount > 0) {
+          await sendTelegramMessage(
+            target.botToken,
+            chatId,
+            formatReply(`🔔 <b>${data.newCount} nota(s) nueva(s):</b>\n\n${data.newAlerts.map((a) => escapeHtml(a)).join("\n\n")}`),
+            fetch,
+            "HTML"
+          );
+        } else {
+          await sendTelegramMessage(
+            target.botToken,
+            chatId,
+            "✅ <b>Revisión forzada completada.</b>\nNo hay notas nuevas en el calificador de Moodle respecto a la última revisión.",
+            fetch,
+            "HTML"
+          );
+        }
+        return;
+      }
+      if (cmd === "/notas") {
+        const blocks: string[] = ["📝 <b>Notas actuales</b>"];
+        for (const c of gradeCourses) {
+          const abbr = escapeHtml(abbreviateCourseName(c.name));
+          const graded = c.directItems.filter((i) => i.grade && i.grade !== "-");
+          const status = extractCurrentModuleStatus(c);
+          const avgStr = status.grade !== null ? status.grade.toFixed(2).replace(".", ",") : "-";
+          const itemLines = graded.map((i) => {
+            const fb = i.feedback
+              ? `\n  💬 <i>${escapeHtml(i.feedback.slice(0, 300))}${i.feedback.length > 300 ? "…" : ""}</i>`
+              : "";
+            return `- ${escapeHtml(i.name)}: <code>${escapeHtml(i.grade)}</code>${fb}`;
+          });
+          if (c.paf1 && c.paf1.grade !== "-") {
+            itemLines.push(`- PAF 1: <code>${escapeHtml(c.paf1.grade)}</code>`);
+          }
+          if (c.paf2 && c.paf2.grade !== "-") {
+            itemLines.push(`- PAF 2: <code>${escapeHtml(c.paf2.grade)}</code>`);
+          }
+          const body = itemLines.length > 0 ? itemLines.join("\n") : "- <i>Sin notas aún</i>";
+          blocks.push(`📚 <b>${abbr}</b> - <b>${escapeHtml(avgStr)}</b>\n${body}`);
+        }
+        await sendHtmlChunks(blocks[0], blocks.slice(1));
+        return;
+      }
+      if (cmd === "/media") {
+        const statuses = gradeCourses.map(extractCurrentModuleStatus);
+        const vals = statuses.map((s) => s.grade).filter((v): v is number => v !== null);
+        const semAvg = vals.length > 0 ? (vals.reduce((a, b) => a + b, 0) / vals.length).toFixed(2).replace(".", ",") : "-";
+        const lines = [
+          `📊 <b>Media provisional del semestre:</b> <code>${escapeHtml(semAvg)}</code>`,
+          "",
+          ...statuses.map(
+            (s) =>
+              `▫️ <b>${escapeHtml(abbreviateCourseName(s.name))}</b> — <code>${escapeHtml(s.grade !== null ? s.grade.toFixed(2).replace(".", ",") : "-")}</code> <i>(${escapeHtml(s.source)})</i>`
+          ),
+        ];
+        await sendTelegramMessage(target.botToken, chatId, formatReply(lines.join("\n")), fetch, "HTML");
+        return;
+      }
+      await sendTelegramMessage(
+        target.botToken,
+        chatId,
+        "Este bot es solo de <b>Notas</b>. Usa /notas, /media o /estado.",
+        fetch,
+        "HTML"
+      );
+      return;
+    }
+
+    // kind === "tablon"
+    if (cmd === "/avisos" || cmd === "/resumen") {
+      const flat = data.news
+        .flatMap((g) => g.items.map((it) => ({ ...it, group: g.course })))
+        .sort((a, b) => b.timeMs - a.timeMs)
+        .slice(0, cmd === "/resumen" ? 7 : 5);
+      if (flat.length === 0) {
+        await sendTelegramMessage(target.botToken, chatId, "📢 No hay avisos ni mensajes recientes.");
+        return;
+      }
+      const maxLen = cmd === "/resumen" ? 600 : 1800;
+      const blocks = flat.map((it) => {
+        const dateStr = it.timeMs
+          ? new Date(it.timeMs).toLocaleDateString("es-ES", {
+              timeZone: "Europe/Madrid",
+              day: "2-digit",
+              month: "short",
+            })
+          : "";
+        const abbr = escapeHtml(abbreviateCourseName(it.group));
+        const body = formatTelegramBody(it.message, maxLen);
+        return `▫️ <b>${abbr}</b> · <b>${escapeHtml(it.subject)}</b>${dateStr ? ` <i>(${escapeHtml(dateStr)})</i>` : ""}\n${body}`;
+      });
+      const header = cmd === "/resumen" ? "📌 <b>Resumen de tablones y foros</b>" : "📢 <b>Últimos avisos y mensajes</b>";
+      await sendHtmlChunks(header, blocks);
+      return;
+    }
+
+    if (cmd === "/todo") {
+      const now = Date.now();
+      const upcoming = data.todos.filter((t) => t.dueMs >= now - 3600_000).slice(0, 15);
+      if (upcoming.length === 0) {
+        await sendTelegramMessage(target.botToken, chatId, "✅ No tienes entregas próximas en el To-Do.");
+        return;
+      }
+      const fmtDate = (ms: number) =>
+        new Date(ms).toLocaleString("es-ES", {
+          timeZone: "Europe/Madrid",
+          day: "2-digit",
+          month: "short",
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+      const lines = upcoming.map((t) => {
+        const urgent = t.dueMs - now <= 48 * 3600_000 ? "⏰ <b>URGENTE</b> " : "📌 ";
+        const abbr = escapeHtml(abbreviateCourseName(t.course));
+        const endPart = t.endMs ? ` → Fin: <code>${escapeHtml(fmtDate(t.endMs))}</code>` : "";
+        return `${urgent}<b>${abbr}</b> — ${escapeHtml(t.title)}\n   🕒 <code>${escapeHtml(fmtDate(t.dueMs))}</code>${endPart}`;
+      });
+      await sendTelegramMessage(target.botToken, chatId, formatReply(`📅 <b>Próximas entregas</b>\n\n${lines.join("\n\n")}`), fetch, "HTML");
+      return;
+    }
+
+    await sendTelegramMessage(
+      target.botToken,
+      chatId,
+      "Usa /avisos, /todo, /resumen o /estado para consultar tablones, foros y entregas."
+    );
+  } catch (err) {
+    console.warn(`[tg-webhook] Error procesando ${cmd}:`, err);
+    await sendTelegramMessage(
+      target.botToken,
+      chatId,
+      `⚠️ Error consultando el Campus IOC: ${err instanceof Error ? err.message : String(err)}`
+    ).catch(() => {});
+  }
+}
+
 function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
   const derived = crypto.scryptSync(password, salt, 64).toString("hex");
@@ -198,6 +584,7 @@ interface UserRow {
 for (const alter of [
   "ALTER TABLE users ADD COLUMN email TEXT",
   "ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 0",
+  "ALTER TABLE user_profiles ADD COLUMN tg_tablon_bot_token_enc TEXT NOT NULL DEFAULT ''",
 ]) {
   try {
     db.exec(alter);
@@ -216,6 +603,7 @@ interface ProfileRow {
   moodle_userid: string | null;
   moodle_token_enc: string;
   tg_bot_token_enc: string;
+  tg_tablon_bot_token_enc?: string;
   tg_chat_id: string;
   watcher_active: number;
   poll_interval_min: number;
@@ -283,20 +671,74 @@ async function seedLegacySubscriptionIfNeeded(): Promise<void> {
   }
 }
 
+async function pushToMicampusBridge(
+  userId: number,
+  result: Awaited<ReturnType<typeof syncCampusData>>
+): Promise<void> {
+  if (!MICAMPUS_BRIDGE_URL || !MICAMPUS_BRIDGE_SECRET) return;
+  try {
+    const user = db
+      .prepare("SELECT email, username FROM users WHERE id = ?")
+      .get(userId) as unknown as { email?: string; username?: string } | undefined;
+    if (!user || (!user.email && !user.username)) return;
+
+    const grades: Array<{ courseName: string; title: string; grade: string }> = [];
+    for (const c of result.courses) {
+      const items = [...c.directItems, ...c.raItems];
+      if (c.paf1) items.push(c.paf1);
+      if (c.paf2) items.push(c.paf2);
+      for (const item of items) {
+        const g = (item.grade || "").trim();
+        if (!g || g === "-") continue;
+        grades.push({ courseName: c.name, title: item.name, grade: g });
+      }
+    }
+
+    const todos = result.todos.map((t) => ({
+      courseName: t.course,
+      title: t.title,
+      dueDate: t.dueMs > 0 ? new Date(t.dueMs).toISOString().slice(0, 10) : t.dueDate || "",
+    }));
+
+    const res = await fetch(MICAMPUS_BRIDGE_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Bridge-Secret": MICAMPUS_BRIDGE_SECRET,
+      },
+      body: JSON.stringify({
+        email: user.email || "",
+        username: user.username || "",
+        grades,
+        todos,
+      }),
+    });
+    if (!res.ok) {
+      console.warn(`[bridge] MiCampus respondió HTTP ${res.status} para user=${userId}`);
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn(`[bridge] Error enviando a MiCampus (user=${userId}):`, msg);
+  }
+}
+
 async function checkTarget(opts: {
   label: string;
   moodleTokenEnc: string;
   tgBotTokenEnc: string;
+  tgTablonBotTokenEnc?: string;
   tgChatId: string;
   initialized: number;
   stateJson: string;
   onSuccess: (nextStateJson: string, initialized: number, now: number) => void;
+  onSyncBridge?: (result: Awaited<ReturnType<typeof syncCampusData>>) => Promise<void>;
   onError: (msg: string, now: number) => void;
 }): Promise<void> {
   const now = Date.now();
   try {
     const moodleToken = decryptSecret(opts.moodleTokenEnc);
     const tgBotToken = decryptSecret(opts.tgBotTokenEnc);
+    const tgTablonToken = opts.tgTablonBotTokenEnc ? decryptSecret(opts.tgTablonBotTokenEnc) : "";
     const rawState = JSON.parse(opts.stateJson || "{}") as
       | Record<string, string>
       | { grades?: Record<string, string>; news?: string[]; todos?: string[] };
@@ -331,22 +773,30 @@ async function checkTarget(opts: {
 
     if (!opts.initialized) {
       opts.onSuccess(nextStateJson, 1, now);
+      if (opts.onSyncBridge) await opts.onSyncBridge(result);
       return;
     }
 
     opts.onSuccess(nextStateJson, 1, now);
-    const sections: string[] = [];
+    if (opts.onSyncBridge) await opts.onSyncBridge(result);
+    const gradeSections: string[] = [];
+    const tablonSections: string[] = [];
     if (result.newCount > 0) {
-      sections.push(`🔔 Nuevas notas:\n${result.newAlerts.slice(0, 6).join("\n")}`);
+      gradeSections.push(`🔔 Nuevas notas:\n${result.newAlerts.slice(0, 6).join("\n")}`);
     }
     if (newsDiff.newAlerts.length > 0) {
-      sections.push(`📢 Nuevos boletines / avisos:\n${newsDiff.newAlerts.slice(0, 6).join("\n")}`);
+      tablonSections.push(`📢 Nuevos boletines / avisos:\n${newsDiff.newAlerts.slice(0, 6).join("\n")}`);
     }
     if (todoDiff.urgentAlerts.length > 0) {
-      sections.push(`⏰ Entregas urgentes (<48h):\n${todoDiff.urgentAlerts.slice(0, 6).join("\n")}`);
+      tablonSections.push(`⏰ Entregas urgentes (<48h):\n${todoDiff.urgentAlerts.slice(0, 6).join("\n")}`);
     }
-    if (sections.length > 0) {
-      await sendTelegramMessage(tgBotToken, opts.tgChatId, sections.join("\n\n"));
+    if (tgBotToken && gradeSections.length > 0) {
+      await sendTelegramMessage(tgBotToken, opts.tgChatId, gradeSections.join("\n\n"));
+    }
+    if (tgTablonToken && tablonSections.length > 0) {
+      await sendTelegramMessage(tgTablonToken, opts.tgChatId, tablonSections.join("\n\n"));
+    }
+    if (gradeSections.length > 0 || tablonSections.length > 0) {
       console.log(
         `[poll] ${opts.label}: enviadas ${result.newCount} notas, ${newsDiff.newAlerts.length} avisos, ${todoDiff.urgentAlerts.length} entregas.`
       );
@@ -377,7 +827,7 @@ async function pollDueSubscriptions(): Promise<void> {
     const dueProfiles = db
       .prepare(
         `SELECT * FROM user_profiles
-         WHERE watcher_active = 1 AND moodle_token_enc != '' AND tg_bot_token_enc != '' AND tg_chat_id != ''
+         WHERE watcher_active = 1 AND moodle_token_enc != '' AND (tg_bot_token_enc != '' OR tg_tablon_bot_token_enc != '') AND tg_chat_id != ''
          AND (? - last_checked_at) >= (poll_interval_min * 60000)`
       )
       .all(now) as unknown as ProfileRow[];
@@ -388,6 +838,7 @@ async function pollDueSubscriptions(): Promise<void> {
           label: `user=${prof.user_id}`,
           moodleTokenEnc: prof.moodle_token_enc,
           tgBotTokenEnc: prof.tg_bot_token_enc,
+          tgTablonBotTokenEnc: prof.tg_tablon_bot_token_enc || "",
           tgChatId: prof.tg_chat_id,
           initialized: prof.initialized,
           stateJson: prof.state_json,
@@ -396,6 +847,7 @@ async function pollDueSubscriptions(): Promise<void> {
               "UPDATE user_profiles SET initialized = ?, state_json = ?, last_checked_at = ?, last_error = NULL WHERE user_id = ?"
             ).run(initialized, nextStateJson, ts, prof.user_id);
           },
+          onSyncBridge: (result) => pushToMicampusBridge(prof.user_id, result),
           onError: (msg, ts) => {
             db.prepare("UPDATE user_profiles SET last_checked_at = ?, last_error = ? WHERE user_id = ?").run(
               ts,
@@ -548,6 +1000,7 @@ function buildProfileResponse(userId: string): Record<string, unknown> {
     moodleToken,
     hasMoodleToken: Boolean(moodleToken),
     hasTgBotToken: Boolean(prof.tg_bot_token_enc),
+    hasTgTablonBotToken: Boolean(prof.tg_tablon_bot_token_enc),
     tgChatId: prof.tg_chat_id || "",
     watcherActive: prof.watcher_active === 1,
     pollIntervalMin: prof.poll_interval_min || DEFAULT_POLL_MINUTES,
@@ -559,6 +1012,15 @@ function buildProfileResponse(userId: string): Record<string, unknown> {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   try {
+    const webhookMatch = url.pathname.match(/^\/api\/worker\/tg-webhook\/(grades|tablon)\/([a-f0-9]{24})$/);
+    if (req.method === "POST" && webhookMatch) {
+      const kind = webhookMatch[1] as "grades" | "tablon";
+      const secret = webhookMatch[2];
+      const update = await readJsonBody(req);
+      void handleTelegramUpdate(kind, secret, update);
+      return sendJson(res, 200, { ok: true });
+    }
+
     if (req.method === "GET" && url.pathname === "/api/worker/health") {
       const cntSubs = (db.prepare("SELECT COUNT(*) as cnt FROM subscriptions WHERE active = 1").get() as { cnt: number }).cnt;
       const cntProf = (db.prepare("SELECT COUNT(*) as cnt FROM user_profiles WHERE watcher_active = 1").get() as { cnt: number }).cnt;
@@ -801,6 +1263,7 @@ const server = http.createServer(async (req, res) => {
       let moodleTokenEnc = existing?.moodle_token_enc || "";
       let moodleUserId = existing?.moodle_userid || null;
       let tgBotTokenEnc = existing?.tg_bot_token_enc || "";
+      let tgTablonBotTokenEnc = existing?.tg_tablon_bot_token_enc || "";
       let tgChatId = body.tgChatId !== undefined ? String(body.tgChatId || "").trim() : existing?.tg_chat_id || "";
       const watcherActive = body.watcherActive !== undefined ? Boolean(body.watcherActive) : existing?.watcher_active === 1;
       const pollIntervalMin = Math.min(60, Math.max(5, Number(body.pollIntervalMin || existing?.poll_interval_min || DEFAULT_POLL_MINUTES)));
@@ -823,6 +1286,17 @@ const server = http.createServer(async (req, res) => {
         plainTgForCheck = decryptSecret(tgBotTokenEnc);
       }
 
+      const newTgTablon = String(body.tgTablonBotToken || "").trim();
+      let plainTgTablonForCheck = "";
+      if (body.tgTablonBotToken !== undefined && newTgTablon === "") {
+        tgTablonBotTokenEnc = "";
+      } else if (newTgTablon) {
+        plainTgTablonForCheck = newTgTablon;
+        tgTablonBotTokenEnc = encryptSecret(newTgTablon);
+      } else if (tgTablonBotTokenEnc) {
+        plainTgTablonForCheck = decryptSecret(tgTablonBotTokenEnc);
+      }
+
       let stateJson = existing?.state_json || "{}";
       let initialized = existing?.initialized || 0;
       let lastCheckedAt = existing?.last_checked_at || 0;
@@ -837,8 +1311,8 @@ const server = http.createServer(async (req, res) => {
         if (!plainMoodleForCheck) {
           return sendJson(res, 400, { error: "Guarda primero tu token de Moodle del IOC." });
         }
-        if (!plainTgForCheck || !tgChatId) {
-          return sendJson(res, 400, { error: "Guarda el token de tu bot de Telegram y tu Chat ID." });
+        if ((!plainTgForCheck && !plainTgTablonForCheck) || !tgChatId) {
+          return sendJson(res, 400, { error: "Guarda el token de al menos un bot de Telegram y tu Chat ID." });
         }
         if (!initialized || existing?.watcher_active !== 1 || newMoodle) {
           const catalog = await discoverCatalog(plainMoodleForCheck);
@@ -857,19 +1331,29 @@ const server = http.createServer(async (req, res) => {
           stateJson = JSON.stringify(initialSync.nextCache);
           initialized = 1;
           lastCheckedAt = now;
-          const confirmMsg = `✅ Vigilante 24/7 activado para @${user.username}.\n📚 Cursos: ${initialSync.courses.length} | 📝 Notas actuales: ${initialSync.directGradedCount}\nTe avisaré cada ${pollIntervalMin} min si hay novedades.`;
-          await sendTelegramMessage(plainTgForCheck, tgChatId, confirmMsg);
+          if (plainTgForCheck) {
+            const confirmMsg = `✅ Vigilante de Notas 24/7 activado para @${user.username}.\n📚 Cursos: ${initialSync.courses.length} | 📝 Notas actuales: ${initialSync.directGradedCount}\nTe avisaré cada ${pollIntervalMin} min si salen notas nuevas.`;
+            await sendTelegramMessage(plainTgForCheck, tgChatId, confirmMsg);
+          }
+        }
+        if (plainTgTablonForCheck && newTgTablon) {
+          await sendTelegramMessage(
+            plainTgTablonForCheck,
+            tgChatId,
+            `📢 Bot de Tablón / Foros / Entregas urgentes conectado para @${user.username}.`
+          );
         }
       }
 
       db.prepare(`
         INSERT INTO user_profiles
-        (user_id, moodle_userid, moodle_token_enc, tg_bot_token_enc, tg_chat_id, watcher_active, poll_interval_min, initialized, state_json, last_checked_at, last_error, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
+        (user_id, moodle_userid, moodle_token_enc, tg_bot_token_enc, tg_tablon_bot_token_enc, tg_chat_id, watcher_active, poll_interval_min, initialized, state_json, last_checked_at, last_error, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)
         ON CONFLICT(user_id) DO UPDATE SET
           moodle_userid = excluded.moodle_userid,
           moodle_token_enc = excluded.moodle_token_enc,
           tg_bot_token_enc = excluded.tg_bot_token_enc,
+          tg_tablon_bot_token_enc = excluded.tg_tablon_bot_token_enc,
           tg_chat_id = excluded.tg_chat_id,
           watcher_active = excluded.watcher_active,
           poll_interval_min = excluded.poll_interval_min,
@@ -883,6 +1367,7 @@ const server = http.createServer(async (req, res) => {
         moodleUserId,
         moodleTokenEnc,
         tgBotTokenEnc,
+        tgTablonBotTokenEnc,
         tgChatId,
         watcherActive ? 1 : 0,
         pollIntervalMin,
@@ -891,6 +1376,23 @@ const server = http.createServer(async (req, res) => {
         lastCheckedAt,
         now
       );
+
+      if (watcherActive) {
+        if (tgBotTokenEnc) {
+          try {
+            void registerBotWebhook(decryptSecret(tgBotTokenEnc), "grades");
+          } catch {
+            // ignore
+          }
+        }
+        if (tgTablonBotTokenEnc) {
+          try {
+            void registerBotWebhook(decryptSecret(tgTablonBotTokenEnc), "tablon");
+          } catch {
+            // ignore
+          }
+        }
+      }
 
       return sendJson(res, 200, { ok: true, profile: buildProfileResponse(user.id) });
     }
@@ -1010,6 +1512,7 @@ async function main(): Promise<void> {
   server.listen(PORT, "0.0.0.0", () => {
     console.log(`[worker] API multiusuario con cuentas escuchando en :${PORT}`);
   });
+  void syncAllWebhooks();
   await pollDueSubscriptions();
   setInterval(() => {
     void pollDueSubscriptions();
