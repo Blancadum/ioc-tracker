@@ -583,17 +583,17 @@ async function handleTelegramUpdate(
         const status = extractCurrentModuleStatus(c);
         const avgStr = status.grade !== null ? status.grade.toFixed(2).replace(".", ",") : "-";
         const itemLines = graded.map((i) => {
-          const fb = i.feedback ? `\n  💬 <i>${escapeHtml(i.feedback)}</i>` : "";
-          return `• ${escapeHtml(i.name)} — 🏆 <code>${escapeHtml(i.grade)}</code>${fb}`;
+          const fb = i.feedback ? `\n💬 ${escapeHtml(i.feedback)}` : "";
+          return `📌 <b>${escapeHtml(i.name)}</b> — 🏆 <code>${escapeHtml(i.grade)}</code>${fb}`;
         });
         if (c.paf1 && c.paf1.grade !== "-") {
-          itemLines.push(`• PAF 1 — 🏆 <code>${escapeHtml(c.paf1.grade)}</code>`);
+          itemLines.push(`📌 <b>PAF 1</b> — 🏆 <code>${escapeHtml(c.paf1.grade)}</code>`);
         }
         if (c.paf2 && c.paf2.grade !== "-") {
-          itemLines.push(`• PAF 2 — 🏆 <code>${escapeHtml(c.paf2.grade)}</code>`);
+          itemLines.push(`📌 <b>PAF 2</b> — 🏆 <code>${escapeHtml(c.paf2.grade)}</code>`);
         }
-        const body = itemLines.length > 0 ? itemLines.join("\n") : "• <i>Sin notas aún</i>";
-        return `📚 <b>${abbr}</b> — 🏆 <b>${escapeHtml(avgStr)}</b> <i>(${escapeHtml(status.source)})</i>\n\n${body}`;
+        const body = itemLines.length > 0 ? itemLines.join("\n\n") : "• Sin notas aún";
+        return `📚 <b>${abbr}</b> — 🏆 <b>${escapeHtml(avgStr)}</b> (${escapeHtml(status.source)})\n\n${body}`;
       };
 
       if (cbData) {
@@ -652,12 +652,12 @@ async function handleTelegramUpdate(
                 chat_id: chatId,
                 message_id: msgId,
                 parse_mode: "HTML",
-                text: `📚 <b>${abbr}</b> — 🏆 <b>${escapeHtml(avgStr)}</b> <i>(${escapeHtml(status.source)})</i>`,
+                text: `📚 <b>${abbr}</b> — 🏆 <b>${escapeHtml(avgStr)}</b> (${escapeHtml(status.source)})`,
               });
               const items = course.directItems.filter((i) => i.grade && i.grade !== "-");
               for (let idx = 0; idx < items.length; idx++) {
                 const it = items[idx];
-                const header = `• <b>${escapeHtml(it.name)}</b> — 🏆 <code>${escapeHtml(it.grade)}</code>`;
+                const header = `📌 <b>${escapeHtml(it.name)}</b> — 🏆 <code>${escapeHtml(it.grade)}</code>`;
                 const fbRaw = it.feedback || "";
                 if (!fbRaw) {
                   await tgApiCall(target.botToken, "sendMessage", {
@@ -678,7 +678,7 @@ async function handleTelegramUpdate(
                   await tgApiCall(target.botToken, "sendMessage", {
                     chat_id: chatId,
                     parse_mode: "HTML",
-                    text: `${prefix}<i>${escapeHtml(chunks[cIdx])}</i>`,
+                    text: `${prefix}${escapeHtml(chunks[cIdx])}`,
                     ...(isVeryLast ? { reply_markup: { inline_keyboard: otherRows } } : {}),
                   });
                 }
