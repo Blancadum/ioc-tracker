@@ -89,6 +89,9 @@ export function initAppShell(activeTab: TabId, options?: {
   if (footerEl) {
     footerEl.innerHTML = `
       <div data-i18n-html="footer"></div>
+      <div style="margin-top:0.45rem;font-size:0.84rem;">
+        <a href="./support.html">Asistencia / Soporte</a> · <a href="./privacy.html">Privacidad</a>
+      </div>
       <div class="bmc-footer-wrap">
         <a
           class="bmc-btn"

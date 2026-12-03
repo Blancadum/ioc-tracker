@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soporte y Asistencia · IOC Tracker</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      max-width: 720px;
+      margin: 2.5rem auto;
+      padding: 0 1.25rem;
+      line-height: 1.6;
+      color: #0f172a;
+      background: #f8fafc;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 1.75rem 2rem;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+    }
+    h1 { color: #005a9c; margin-top: 0; font-size: 1.55rem; }
+    label { display: block; font-weight: 600; font-size: 0.9rem; margin: 0.85rem 0 0.3rem; }
+    input, textarea, select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font: inherit;
+      font-size: 0.95rem;
+    }
+    textarea { min-height: 120px; resize: vertical; }
+    button {
+      margin-top: 1rem;
+      padding: 0.65rem 1.2rem;
+      border: none;
+      border-radius: 8px;
+      background: #005a9c;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .status {
+      margin-top: 0.9rem;
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .status.ok { display: block; background: #ccfbf1; color: #0f766e; }
+    .status.err { display: block; background: #fee2e2; color: #b91c1c; }
+    .alt {
+      margin-top: 1.35rem;
+      padding-top: 1rem;
+      border-top: 1px solid #e2e8f0;
+      font-size: 0.88rem;
+      color: #475569;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Asistencia y Soporte · IOC Tracker</h1>
+    <p>¿Tienes alguna duda, problema técnico o sugerencia sobre la web o la extensión de Chrome? Envíanos tu consulta desde este formulario:</p>
+
+    <form id="supportForm">
+      <label for="supName">Nombre</label>
+      <input id="supName" type="text" maxlength="80" required placeholder="Tu nombre" />
+
+      <label for="supEmail">Tu correo electrónico</label>
+      <input id="supEmail" type="email" maxlength="120" required placeholder="tu@correo.com" />
+
+      <label for="supTopic">Motivo</label>
+      <select id="supTopic">
+        <option value="Extensión de Chrome">Extensión de Chrome</option>
+        <option value="Aplicación Web">Aplicación Web</option>
+        <option value="Bots de Telegram">Bots de Telegram</option>
+        <option value="Sugerencia / Otro">Sugerencia / Otro</option>
+      </select>
+
+      <label for="supMessage">Mensaje</label>
+      <textarea id="supMessage" maxlength="2000" required placeholder="Describe tu consulta o incidencia..."></textarea>
+
+      <button id="supSubmit" type="submit">Enviar consulta</button>
+    </form>
+
+    <div id="supStatus" class="status"></div>
+
+    <div class="alt">
+      También puedes escribir directamente a <a href="mailto:blancadum@gmail.com">blancadum@gmail.com</a> o consultar la <a href="./privacy.html">Política de Privacidad</a> y volver a <a href="./index.html">IOC Tracker</a>.
+    </div>
+  </main>
+  <footer style="text-align:center;color:#64748b;font-size:0.84rem;margin:2rem 0 1.5rem;line-height:1.6;">
+    <div>
+      Creat per <strong>Blanca de Uña Martín</strong> (<a href="https://www.linkedin.com/in/blancadum/" target="_blank" rel="noopener noreferrer">LinkedIn</a>) ·
+      <a href="./index.html">IOC Tracker</a> ·
+      <a href="./support.html">Asistencia</a> ·
+      <a href="./privacy.html">Privacidad</a>
+    </div>
+    <div style="margin-top:0.75rem;">
+      <a href="https://www.buymeacoffee.com/blancadumj" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:0.45rem;padding:0.45rem 0.9rem;border-radius:8px;background:#FFDD00;color:#000000;border:2px solid #000000;font-weight:800;font-size:0.88rem;text-decoration:none;">☕ Buy me a coffee</a>
+    </div>
+  </footer>
+  <script src="./support.js"></script>
+</body>
+</html>

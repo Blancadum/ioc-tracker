@@ -1398,6 +1398,31 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, activeSubscriptions: cntSubs + cntProf });
     }
 
+    if (req.method === "POST" && url.pathname === "/api/worker/support") {
+      const retrySec = checkAuthRateLimit(req, "support");
+      if (retrySec > 0) {
+        return sendJson(res, 429, { error: `Espera ${retrySec}s antes de enviar otra consulta.` });
+      }
+      const body = await readJsonBody(req);
+      const name = String(body.name || "").trim().slice(0, 80);
+      const email = String(body.email || "").trim().slice(0, 120);
+      const topic = String(body.topic || "Consulta").trim().slice(0, 80);
+      const message = String(body.message || "").trim().slice(0, 2000);
+      if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !message) {
+        return sendJson(res, 400, { error: "Completa nombre, correo válido y mensaje." });
+      }
+      if (!isSmtpConfigured()) {
+        return sendJson(res, 503, { error: "Envío por correo no disponible temporalmente." });
+      }
+      const to = SMTP_USER || "blancadum@gmail.com";
+      await sendEmail(
+        to,
+        `[IOC Tracker Soporte] ${topic} — ${name}`,
+        `Nombre: ${name}\nCorreo de respuesta: ${email}\nMotivo: ${topic}\n\nMensaje:\n${message}`
+      );
+      return sendJson(res, 200, { ok: true });
+    }
+
     if (req.method === "POST" && url.pathname === "/api/worker/internal/ioc-snapshot") {
       const provided = String(req.headers["x-bridge-secret"] || "").trim();
       if (
