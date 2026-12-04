@@ -162,6 +162,12 @@ export async function fetchTodoItems(
   }
 }
 
+const bookChapterCache = new Map<string, string>();
+
+export function clearBookChapterCache(): void {
+  bookChapterCache.clear();
+}
+
 export async function fetchNewsAnnouncements(
   token: string,
   selectedForums: DiscoveredForum[],
@@ -276,49 +282,59 @@ export async function fetchNewsAnnouncements(
           }
         }
 
-        const chapterItems: NewsItem[] = [];
-        for (const ch of bookMod.contents) {
-          if (!ch.fileurl || ch.filename === "structure") continue;
+        const htmlChapters = bookMod.contents.filter((ch) => {
+          if (!ch.fileurl || ch.filename === "structure") return false;
           const fname = (ch.filename || "").toLowerCase();
-          if (fname && !/\.html?$/i.test(fname)) continue;
+          return !fname || /\.html?$/i.test(fname);
+        });
 
-          let text = "";
-          try {
-            const raw = await client.fetchAuthenticatedText(ch.fileurl, token);
-            if (raw) text = cleanMoodleText(raw, true, true);
-          } catch {
-            // CORS o error de xarxa en pluginfile.php
-          }
+        const chapterItems: NewsItem[] = await Promise.all(
+          htmlChapters.map(async (ch) => {
+            const cacheKey = `${ch.fileurl}::${ch.timemodified || 0}`;
+            let text = bookChapterCache.get(cacheKey) ?? "";
+            if (!bookChapterCache.has(cacheKey)) {
+              try {
+                const raw = await client.fetchAuthenticatedText(ch.fileurl!, token);
+                if (raw) {
+                  text = cleanMoodleText(raw, true, true);
+                  if (bookChapterCache.size >= 100) bookChapterCache.clear();
+                  bookChapterCache.set(cacheKey, text);
+                }
+              } catch {
+                // CORS o error de xarxa en pluginfile.php
+              }
+            }
 
-          const relPath = `${(ch.filepath || "").replace(/^\/+|\/+$/g, "")}/${ch.filename || ""}`.replace(
-            /^\/+/,
-            ""
-          );
-          const structureTitle = structureTitles.get(relPath);
-          const firstLine = text
-            .split("\n")
-            .map((l) => l.trim())
-            .find((l) => l.length > 0);
-          const rawTitle = cleanMoodleText(ch.filename || ch.filepath || "");
-          const timeMs = (ch.timemodified || 0) * 1000;
-          const fallbackDate = timeMs ? new Date(timeMs).toLocaleDateString("ca-ES") : "";
-          const chapterTitle =
-            structureTitle ||
-            (firstLine ? firstLine.slice(0, 80) : "") ||
-            (rawTitle && !/^index\.html?$/i.test(rawTitle) ? rawTitle : "") ||
-            (fallbackDate ? `Butlletí (${fallbackDate})` : "Butlletí");
+            const relPath = `${(ch.filepath || "").replace(/^\/+|\/+$/g, "")}/${ch.filename || ""}`.replace(
+              /^\/+/,
+              ""
+            );
+            const structureTitle = structureTitles.get(relPath);
+            const firstLine = text
+              .split("\n")
+              .map((l) => l.trim())
+              .find((l) => l.length > 0);
+            const rawTitle = cleanMoodleText(ch.filename || ch.filepath || "");
+            const timeMs = (ch.timemodified || 0) * 1000;
+            const fallbackDate = timeMs ? new Date(timeMs).toLocaleDateString("ca-ES") : "";
+            const chapterTitle =
+              structureTitle ||
+              (firstLine ? firstLine.slice(0, 80) : "") ||
+              (rawTitle && !/^index\.html?$/i.test(rawTitle) ? rawTitle : "") ||
+              (fallbackDate ? `Butlletí (${fallbackDate})` : "Butlletí");
 
-          chapterItems.push({
-            courseId: CAMPUS_IDS.FP_TUTORING_COURSE_ID,
-            course: importantLabel,
-            pinned: true,
-            forum: bookMod.name || "Butlletins de tutoria",
-            subject: chapterTitle,
-            author: "Tutoria FP · IOC",
-            message: text || "(Obre el campus per veure el detall complet d'aquest capítol)",
-            timeMs,
-          });
-        }
+            return {
+              courseId: CAMPUS_IDS.FP_TUTORING_COURSE_ID,
+              course: importantLabel,
+              pinned: true,
+              forum: bookMod.name || "Butlletins de tutoria",
+              subject: chapterTitle,
+              author: "Tutoria FP · IOC",
+              message: text || "(Obre el campus per veure el detall complet d'aquest capítol)",
+              timeMs,
+            };
+          })
+        );
 
         if (chapterItems.length > 0) {
           chapterItems.sort((a, b) => b.timeMs - a.timeMs);
