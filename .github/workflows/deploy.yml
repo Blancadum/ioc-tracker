@@ -5,29 +5,56 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: "deploy-${{ github.ref }}"
+  cancel-in-progress: true
+
 jobs:
   test-and-deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
-      - name: Install & Test
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install, Test & Build
         run: |
           npm ci --ignore-scripts
           npx tsc --noEmit
           npm test
-      - name: Deploy over SSH
+          npm run build
+
+      - name: Deploy to Oracle Cloud over SSH
         if: ${{ secrets.ORACLE_HOST != '' && secrets.ORACLE_SSH_KEY != '' }}
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.ORACLE_HOST }}
-          username: ${{ secrets.ORACLE_USER || 'ubuntu' }}
-          key: ${{ secrets.ORACLE_SSH_KEY }}
-          script: |
+        env:
+          ORACLE_HOST: ${{ secrets.ORACLE_HOST }}
+          ORACLE_USER: ${{ secrets.ORACLE_USER || 'ubuntu' }}
+          ORACLE_SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          printf '%s\n' "$ORACLE_SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -H "$ORACLE_HOST" >> ~/.ssh/known_hosts
+
+          SSH_CMD="ssh -i ~/.ssh/id_deploy -o BatchMode=yes"
+          rsync -az --delete -e "$SSH_CMD" dist/ "$ORACLE_USER@$ORACLE_HOST:~/ioc-tracker-dist-tmp/"
+          rsync -az --delete -e "$SSH_CMD" src/ "$ORACLE_USER@$ORACLE_HOST:~/ioc-tracker-worker/src/"
+          rsync -az --delete -e "$SSH_CMD" worker/ "$ORACLE_USER@$ORACLE_HOST:~/ioc-tracker-worker/worker/"
+          rsync -az -e "$SSH_CMD" package.json package-lock.json tsconfig.json Dockerfile.worker "$ORACLE_USER@$ORACLE_HOST:~/ioc-tracker-worker/"
+
+          $SSH_CMD "$ORACLE_USER@$ORACLE_HOST" '
             set -e
+            sudo rsync -a --delete ~/ioc-tracker-dist-tmp/ /var/www/ioc-tracker/
+            sudo chown -R caddy:caddy /var/www/ioc-tracker
+            rm -rf ~/ioc-tracker-dist-tmp
             cd ~/ioc-tracker-worker
-            git pull --ff-only origin main
-            docker compose up -d --build
+            sudo docker build -f Dockerfile.worker -t ioc-tracker-worker:latest .
+            sudo docker rm -f ioc-tracker-worker || true
+            sudo docker run -d --name ioc-tracker-worker --restart unless-stopped --env-file .env -v /home/ubuntu/ioc-tracker-worker/data:/data -p 127.0.0.1:8095:8095 ioc-tracker-worker:latest
+          '
