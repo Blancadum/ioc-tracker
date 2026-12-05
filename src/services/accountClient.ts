@@ -1,3 +1,7 @@
+const IS_EXTENSION = typeof location !== "undefined" && location.protocol === "chrome-extension:";
+export const WORKER_API_BASE = IS_EXTENSION ? "https://ioc.82.70.94.32.sslip.io" : "";
+const CREDENTIALS_MODE: RequestCredentials = IS_EXTENSION ? "include" : "same-origin";
+
 export interface AccountProfile {
   moodleToken: string;
   hasMoodleToken: boolean;
@@ -38,7 +42,7 @@ async function parseJsonSafe<T>(res: Response): Promise<T> {
 
 export async function fetchAccountMe(): Promise<AccountMeResponse> {
   try {
-    const res = await fetch("/api/worker/auth/me", { credentials: "same-origin" });
+    const res = await fetch(`${WORKER_API_BASE}/api/worker/auth/me`, { credentials: CREDENTIALS_MODE });
     if (!res.ok) return { authenticated: false };
     return await parseJsonSafe<AccountMeResponse>(res);
   } catch {
@@ -52,10 +56,10 @@ export async function authAccount(
   password: string,
   email?: string
 ): Promise<AccountMeResponse> {
-  const res = await fetch(`/api/worker/auth/${mode}`, {
+  const res = await fetch(`${WORKER_API_BASE}/api/worker/auth/${mode}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
+    credentials: CREDENTIALS_MODE,
     body: JSON.stringify({ username, password, email }),
   });
   const data = await parseJsonSafe<AccountMeResponse & { error?: string }>(res);
@@ -66,10 +70,10 @@ export async function authAccount(
 }
 
 export async function verifyEmailCode(email: string, code: string): Promise<AccountMeResponse> {
-  const res = await fetch("/api/worker/auth/verify-email", {
+  const res = await fetch(`${WORKER_API_BASE}/api/worker/auth/verify-email`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
+    credentials: CREDENTIALS_MODE,
     body: JSON.stringify({ email, code }),
   });
   const data = (await res.json()) as AccountMeResponse & { error?: string };
@@ -78,9 +82,10 @@ export async function verifyEmailCode(email: string, code: string): Promise<Acco
 }
 
 export async function forgotPassword(email: string): Promise<string> {
-  const res = await fetch("/api/worker/auth/forgot-password", {
+  const res = await fetch(`${WORKER_API_BASE}/api/worker/auth/forgot-password`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    credentials: CREDENTIALS_MODE,
     body: JSON.stringify({ email }),
   });
   const data = (await res.json()) as { message?: string; error?: string };
@@ -89,9 +94,10 @@ export async function forgotPassword(email: string): Promise<string> {
 }
 
 export async function resetPassword(email: string, code: string, newPassword: string): Promise<string> {
-  const res = await fetch("/api/worker/auth/reset-password", {
+  const res = await fetch(`${WORKER_API_BASE}/api/worker/auth/reset-password`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    credentials: CREDENTIALS_MODE,
     body: JSON.stringify({ email, code, newPassword }),
   });
   const data = (await res.json()) as { message?: string; error?: string };
@@ -100,9 +106,9 @@ export async function resetPassword(email: string, code: string, newPassword: st
 }
 
 export async function logoutAccount(): Promise<void> {
-  await fetch("/api/worker/auth/logout", {
+  await fetch(`${WORKER_API_BASE}/api/worker/auth/logout`, {
     method: "POST",
-    credentials: "same-origin",
+    credentials: CREDENTIALS_MODE,
   });
 }
 
@@ -114,10 +120,10 @@ export async function saveAccountProfile(payload: {
   watcherActive?: boolean;
   pollIntervalMin?: number;
 }): Promise<AccountProfile> {
-  const res = await fetch("/api/worker/profile", {
+  const res = await fetch(`${WORKER_API_BASE}/api/worker/profile`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    credentials: "same-origin",
+    credentials: CREDENTIALS_MODE,
     body: JSON.stringify(payload),
   });
   const data = (await res.json()) as { ok?: boolean; profile?: AccountProfile; error?: string };

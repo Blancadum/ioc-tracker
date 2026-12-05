@@ -1250,8 +1250,11 @@ function parseCookies(req: http.IncomingMessage): Record<string, string> {
 
 function buildSessionCookie(req: http.IncomingMessage, token: string, maxAgeSec: number): string {
   const proto = String(req.headers["x-forwarded-proto"] || "").toLowerCase();
-  const secure = proto === "https" ? "; Secure" : "";
-  return `ioc_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}${secure}`;
+  const origin = String(req.headers.origin || "");
+  const isExtOrigin = origin.startsWith("chrome-extension://");
+  const secure = proto === "https" || isExtOrigin ? "; Secure" : "";
+  const sameSite = isExtOrigin ? "SameSite=None" : "SameSite=Lax";
+  return `ioc_session=${encodeURIComponent(token)}; Path=/; HttpOnly; ${sameSite}; Max-Age=${maxAgeSec}${secure}`;
 }
 
 function resolveSessionUser(req: http.IncomingMessage): UserRow | null {
@@ -1334,6 +1337,19 @@ function buildProfileResponse(userId: string): Record<string, unknown> {
 }
 
 const server = http.createServer(async (req, res) => {
+  const origin = String(req.headers.origin || "");
+  if (origin.startsWith("chrome-extension://") || (PUBLIC_BASE_URL && origin === PUBLIC_BASE_URL)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Vary", "Origin");
+  }
+  if (req.method === "OPTIONS") {
+    res.writeHead(204);
+    res.end();
+    return;
+  }
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   try {
     const webhookMatch = url.pathname.match(/^\/api\/worker\/tg-webhook\/(grades|tablon)\/([a-f0-9]{24})$/);

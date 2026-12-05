@@ -7,7 +7,7 @@ import { initAppShell } from "../components/layout";
 import { STORAGE_KEYS } from "../config/constants";
 import { discoverCatalog } from "../domain/campusService";
 import { translate } from "../i18n";
-import { fetchAccountMe, saveAccountProfile } from "../services/accountClient";
+import { fetchAccountMe, saveAccountProfile, WORKER_API_BASE } from "../services/accountClient";
 import { requestNotificationPermission, sendBrowserNotification } from "../services/notifications";
 import {
   clearSessionSnapshot,
@@ -262,7 +262,7 @@ async function refreshWorkerServerStatus(): Promise<void> {
     return;
   }
   try {
-    const res = await fetch(`/api/worker/status?userid=${encodeURIComponent(sub.userid)}&manageToken=${encodeURIComponent(sub.manageToken)}`);
+    const res = await fetch(`${WORKER_API_BASE}/api/worker/status?userid=${encodeURIComponent(sub.userid)}&manageToken=${encodeURIComponent(sub.manageToken)}`);
     if (!res.ok) {
       tgServerStatus.textContent = "Alertas 24/7 en servidor: no activas.";
       tgServerDisableBtn.style.display = "none";
@@ -328,7 +328,7 @@ tgServerEnableBtn?.addEventListener("click", async () => {
       shell.setStatus("Envía /start a tu bot en Telegram primero para detectar tu Chat ID.", "error");
       return;
     }
-    const res = await fetch("/api/worker/subscribe", {
+    const res = await fetch(`${WORKER_API_BASE}/api/worker/subscribe`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ moodleToken, tgBotToken, tgChatId, pollIntervalMin: 15 }),
@@ -359,7 +359,7 @@ tgServerDisableBtn?.addEventListener("click", async () => {
     }
     const sub = getLocalWorkerSub();
     if (!sub) return;
-    await fetch("/api/worker/subscribe", {
+    await fetch(`${WORKER_API_BASE}/api/worker/subscribe`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(sub),
